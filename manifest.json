@@ -1,0 +1,18 @@
+{
+  "name": "ОФЛАЙН ГАЙМС",
+  "short_name": "Офлайн Гаймс",
+  "description": "Сборник мини-игр без интернета: Мяудоку, Блок Бласт, Судоку и Совпадение чисел",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3e9d8",
+  "theme_color": "#8e5684",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
