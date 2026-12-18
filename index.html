@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fdf6ec">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap');
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none;font-family:'Nunito',sans-serif;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;font-family:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#fdf6ec;color:#23303f;height:100vh;display:flex;justify-content:center;overflow:hidden;transition:background .2s,color .2s}
 #app{width:100%;max-width:500px;position:relative;height:100vh;background:#fdf6ec;overflow:hidden;transition:background .2s}
 .screen{display:none;flex-direction:column;align-items:center;width:100%;height:100%;position:absolute;top:0;left:0;z-index:10;overflow-y:auto;overflow-x:hidden;background:#fdf6ec;-webkit-overflow-scrolling:touch;transition:background .2s}
@@ -62,6 +62,7 @@ body.dark .load-sub,body.dark .load-logo{color:#e8eef5}
 .card-title{font-size:17px;font-weight:900;text-transform:uppercase;line-height:1.12}
 .preview-box{width:100%;flex:1;border-radius:18px;position:relative;overflow:hidden;display:flex;justify-content:center;align-items:center;box-shadow:inset 0 3px 8px rgba(0,0,0,.08)}
 .preview-box img{width:100%;height:100%;object-fit:cover;display:block}
+.preview-box .fallback{position:absolute;inset:0;width:100%;height:100%;display:none;justify-content:center;align-items:center;flex-direction:column}
 .new-badge{position:absolute;top:14px;left:-18px;background:linear-gradient(180deg,#00b8e6,#009ec2);color:#fff;padding:6px 18px;font-size:9px;font-weight:900;transform:rotate(-8deg);z-index:3;border-radius:4px}
 .preview-miao{background:linear-gradient(135deg,#9b59b6 0%,#f5a623 100%)}
 .preview-block{background:#2d2843}
@@ -299,42 +300,50 @@ body.dark #screen-block{background:linear-gradient(180deg,#1e2430,#181c26);color
       <div class="new-badge">САМОЕ ПОПУЛЯРНОЕ!</div>
       <div class="card-title" style="color:#e84393">PETDOKU</div>
       <div class="preview-box preview-miao">
-        <img src="miao.png" alt="Petdoku" onerror="this.style.display='none'">
-        <div id="preview-cat-big" style="position:absolute;inset:0;display:flex;justify-content:center;align-items:center"></div>
+        <img src="miao.png" alt="Petdoku" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="display:flex;justify-content:center;align-items:center">
+          <div id="preview-cat-big" style="width:70%;height:70%"></div>
+        </div>
       </div>
     </div>
     <div class="game-card" onclick="goToDifficulty('block')">
       <div class="preview-box preview-block">
-        <img src="block.png" alt="Блок Баст" onerror="this.style.display='none'">
-        <div class="block-header">БЛОК БАСТ</div>
-        <div class="block-mini-grid">
-          <div class="block-mini f4"></div><div class="block-mini f4"></div><div></div><div></div><div></div><div></div>
-          <div class="block-mini f4"></div><div class="block-mini f4"></div><div class="block-mini f3"></div><div class="block-mini f3"></div><div></div><div></div>
-          <div></div><div></div><div class="block-mini f3"></div><div class="block-mini f3"></div><div></div><div></div>
-          <div class="block-mini f2"></div><div class="block-mini f2"></div><div></div><div></div><div class="block-mini f1"></div><div class="block-mini f1"></div>
-          <div class="block-mini f2"></div><div class="block-mini f2"></div><div></div><div></div><div class="block-mini f1"></div><div class="block-mini f1"></div>
+        <img src="block.png" alt="Блок Баст" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="display:flex;flex-direction:column">
+          <div class="block-header">БЛОК БАСТ</div>
+          <div class="block-mini-grid">
+            <div class="block-mini f4"></div><div class="block-mini f4"></div><div></div><div></div><div></div><div></div>
+            <div class="block-mini f4"></div><div class="block-mini f4"></div><div class="block-mini f3"></div><div class="block-mini f3"></div><div></div><div></div>
+            <div></div><div></div><div class="block-mini f3"></div><div class="block-mini f3"></div><div></div><div></div>
+            <div class="block-mini f2"></div><div class="block-mini f2"></div><div></div><div></div><div class="block-mini f1"></div><div class="block-mini f1"></div>
+            <div class="block-mini f2"></div><div class="block-mini f2"></div><div></div><div></div><div class="block-mini f1"></div><div class="block-mini f1"></div>
+          </div>
         </div>
       </div>
     </div>
     <div class="game-card" onclick="goToDifficulty('sum10')">
       <div class="preview-box preview-sum">
-        <img src="sum.png" alt="Совпадение чисел" onerror="this.style.display='none'">
-        <div class="sum-header">СОВПАДЕНИЕ<br>ЧИСЕЛ</div>
-        <div class="sum-grid-mini">
-          <div class="sum-mini-cell blue">2</div><div class="sum-mini-cell blue">8</div><div class="sum-mini-cell">4</div><div class="sum-mini-cell">9</div><div class="sum-mini-cell">4</div>
-          <div class="sum-mini-cell">4</div><div class="sum-mini-cell">1</div><div class="sum-mini-cell">2</div><div class="sum-mini-cell sel">7</div><div class="sum-mini-cell">6</div>
-          <div class="sum-mini-cell">2</div><div class="sum-mini-cell">7</div><div class="sum-mini-cell">8</div><div class="sum-mini-cell blue">8</div><div class="sum-mini-cell blue">4</div>
-          <div class="sum-mini-cell">5</div><div class="sum-mini-cell sel">7</div><div class="sum-mini-cell">4</div><div class="sum-mini-cell">2</div><div class="sum-mini-cell blue">4</div>
+        <img src="sum.png" alt="Совпадение чисел" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="display:flex;flex-direction:column">
+          <div class="sum-header">СОВПАДЕНИЕ<br>ЧИСЕЛ</div>
+          <div class="sum-grid-mini">
+            <div class="sum-mini-cell blue">2</div><div class="sum-mini-cell blue">8</div><div class="sum-mini-cell">4</div><div class="sum-mini-cell">9</div><div class="sum-mini-cell">4</div>
+            <div class="sum-mini-cell">4</div><div class="sum-mini-cell">1</div><div class="sum-mini-cell">2</div><div class="sum-mini-cell sel">7</div><div class="sum-mini-cell">6</div>
+            <div class="sum-mini-cell">2</div><div class="sum-mini-cell">7</div><div class="sum-mini-cell">8</div><div class="sum-mini-cell blue">8</div><div class="sum-mini-cell blue">4</div>
+            <div class="sum-mini-cell">5</div><div class="sum-mini-cell sel">7</div><div class="sum-mini-cell">4</div><div class="sum-mini-cell">2</div><div class="sum-mini-cell blue">4</div>
+          </div>
         </div>
       </div>
     </div>
     <div class="game-card" onclick="goToDifficulty('sudoku')">
       <div class="card-title" style="color:#6c5ce7">СУДОКУ</div>
       <div class="preview-box" style="background:linear-gradient(180deg,#f0e9ff,#dfe6e9)">
-        <img src="sudoku.png" alt="Судоку" onerror="this.style.display='none';document.getElementById('fallback-sudoku').style.display='grid'">
-        <div class="preview-sudoku" id="fallback-sudoku" style="display:none">
-          <div class="mini-sudoku-cell">1</div><div class="mini-sudoku-cell blue">2</div>
-          <div class="mini-sudoku-cell blue">6</div><div class="mini-sudoku-cell blue">4</div>
+        <img src="sudoku.png" alt="Судоку" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="display:flex;justify-content:center;align-items:center">
+          <div class="preview-sudoku">
+            <div class="mini-sudoku-cell">1</div><div class="mini-sudoku-cell blue">2</div>
+            <div class="mini-sudoku-cell blue">6</div><div class="mini-sudoku-cell blue">4</div>
+          </div>
         </div>
       </div>
     </div>
@@ -644,6 +653,18 @@ function toggleSetting(key, el){
 }
 function toggleLang(){ settings.lang = settings.lang === 'system' ? 'ru' : 'system'; store.set('settings', settings); }
 function openShop(){ updateCoinsUI(); showScreen('screen-shop'); }
+
+/* ===== ПРЕВЬЮ КАРТОЧЕК: картинка ИЛИ fallback ===== */
+function hideFallback(img){
+  const fb = img.parentElement.querySelector('.fallback');
+  if(fb) fb.style.display = 'none';
+  img.style.display = 'block';
+}
+function showFallback(img){
+  img.style.display = 'none';
+  const fb = img.parentElement.querySelector('.fallback');
+  if(fb) fb.style.display = 'flex';
+}
 
 /* ===== ОБЩЕЕ ===== */
 let currentGame = '';
@@ -1435,4 +1456,4 @@ applySettings();
 updateCoinsUI();
 </script>
 </body>
-</html>
+      </html>
