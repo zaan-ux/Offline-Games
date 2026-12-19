@@ -1,4 +1,4 @@
-const CACHE_NAME = 'offline-games-v5';
+const CACHE_NAME = 'offline-games-v6';
 const ASSETS = [
   './',
   './index.html',
