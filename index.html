@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Offline Games</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#fdf6ec">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap');
+
+*{
+  box-sizing:border-box;
+  user-select:none;
+  -webkit-user-select:none;
+  font-family:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+
+body{
+  margin:0;
+  background:#fdf6ec;
+  color:#23303f;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  overflow:hidden;
+  transition:background .2s,color .2s;
+}
+
+#app{
+  width:100%;
+  max-width:500px;
+  position:relative;
+  height:100vh;
+  background:#fdf6ec;
+  overflow:hidden;
+  transition:background .2s;
+}
+
+.screen{
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  width:100%;
+  height:100%;
+  position:absolute;
+  top:0;
+  left:0;
+  z-index:10;
+  overflow-y:auto;
+  overflow-x:hidden;
+  background:#fdf6ec;
+  -webkit-overflow-scrolling:touch;
+  transition:background .2s;
+}
+.screen.active{display:flex;animation:fade .2s ease}
+
+@keyframes fade{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:none}
+}
+
+/* ТЁМНАЯ ТЕМА */
+body.dark{background:#181c26;color:#e8eef5}
+body.dark #app{background:#181c26}
+body.dark .screen{background:#181c26}
+body.dark .menu-top{background:#232a38;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+body.dark .game-card{background:#232a38;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+body.dark .stat-bubble{background:#232a38;color:#e8eef5;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+body.dark .back-btn,
+body.dark .diff-back-btn,
+body.dark .block-btn{background:#2b3346;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+body.dark .win-card{background:linear-gradient(180deg,#2b3346,#232a38);color:#e8eef5}
+body.dark .win-card p{color:#a9b4c2}
+body.dark .block-board-wrapper{background:#232a38;border-color:#2b3346}
+body.dark .block-board{background:#181c26}
+body.dark .b-cell{background:#2b3346}
+body.dark .piece-wrapper:active{background:#2b3346}
+body.dark .circle-btn{background:linear-gradient(180deg,#2b3346,#232a38);box-shadow:0 8px 0 #11151c}
+body.dark .su-cell{background:#2b3346;color:#e8eef5}
+body.dark .su-cell.fixed{background:#232a38;color:#7f8c9a}
+body.dark .num-btn{background:#2b3346;color:#e8eef5;box-shadow:0 5px 0 #11151c}
+body.dark .howto-card{background:#232a38;color:#e8eef5}
+body.dark .howto-card .howto-text{color:#a9b4c2}
+body.dark #screen-loading{background:#181c26}
+body.dark .load-sub,
+body.dark .load-logo{color:#e8eef5}
+body.dark .settings-header{background:#232a38;border-color:#c97f0d}
+body.dark .shop-header{background:#232a38;border-color:#c97f0d}
+body.dark .set-label{color:#e8eef5}
+body.dark .set-slider-thumb{border-color:#181c26}
+body.dark .settings-footer{color:#b07ad6}
+body.dark .shop-item{background:#232a38}
+body.dark .shop-item .name{color:#e8eef5}
+body.dark .level-label{color:#e8eef5}
+body.dark .diff-emoji-bg{background:#2b3346}
+body.dark #screen-block{background:linear-gradient(180deg,#1e2430,#181c26);color:#e8eef5}
+body.dark .miao-pill{background:#232a38}
+
+/* ЗАГРУЗКА */
+#screen-loading{justify-content:center;background:#fff;z-index:9999}
+.load-logo{
+  font-size:40px;font-weight:900;letter-spacing:-1px;margin-bottom:6px;
+  font-family:'Arial Black',sans-serif;
+  background:linear-gradient(90deg,#00cec9,#a29bfe,#fd79a8);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.load-line{
+  width:82%;height:10px;border-radius:6px;margin-bottom:12px;
+  background:linear-gradient(90deg,#00cec9,#55efc4,#ffeaa7,#ff7675,#a29bfe,#fd79a8);
+}
+.load-sub{font-size:20px;font-weight:900;color:#23303f;margin-bottom:60px;font-family:'Arial Black',sans-serif}
+.load-text{font-size:15px;color:#8e44ad;font-weight:800;margin-bottom:16px}
+.load-bar-bg{width:72%;height:22px;border-radius:11px;background:#e6ecf2;overflow:hidden}
+.load-bar-fill{
+  height:100%;width:0%;background:linear-gradient(90deg,#a56bd6,#8e44ad);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:900;
+  transition:width .12s linear;
+}
+
+/* МЕНЮ */
+.menu-top{
+  width:100%;display:flex;justify-content:space-between;align-items:center;
+  padding:14px 18px;background:#fff;border-radius:0 0 24px 24px;
+  box-shadow:0 6px 18px rgba(0,0,0,.08);
+}
+.menu-icon{display:flex;gap:5px;align-items:center;cursor:pointer;padding:6px;border-radius:12px}
+.menu-icon span{width:10px;height:10px;border-radius:50%;background:#c3ccd6}
+.energy{
+  background:linear-gradient(180deg,#fff7e6,#ffe4c4);color:#e67e22;
+  padding:8px 18px;border-radius:20px;font-weight:900;display:flex;align-items:center;gap:8px;font-size:16px;
+}
+.shop-btn{
+  background:linear-gradient(180deg,#ffd27a,#f5a623);color:#fff;padding:10px 16px;
+  border-radius:16px;font-size:11px;font-weight:900;border:none;cursor:pointer;
+  box-shadow:0 5px 0 #c97f0d;
+}
+.shop-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c97f0d}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;padding:18px}
+.game-card{
+  background:#fff;border-radius:26px;padding:12px;display:flex;flex-direction:column;
+  position:relative;overflow:hidden;height:220px;cursor:pointer;
+  box-shadow:0 12px 28px rgba(0,0,0,.12);
+}
+.game-card:active{transform:scale(.95)}
+.card-title{font-size:16px;font-weight:900;text-transform:uppercase;margin-bottom:8px}
+.preview-box{
+  width:100%;flex:1;border-radius:18px;position:relative;overflow:hidden;
+  display:flex;justify-content:center;align-items:center;
+}
+.preview-box img{width:100%;height:100%;object-fit:cover;display:block}
+.preview-box .fallback{
+  position:absolute;inset:0;display:none;justify-content:center;align-items:center;flex-direction:column;
+}
+.preview-miao{background:linear-gradient(135deg,#9b59b6 0%,#f5a623 100%)}
+.preview-block{background:#2d2843}
+.preview-sum{background:#d9f3f7}
+.preview-sudoku{background:linear-gradient(180deg,#f0e9ff,#dfe6e9)}
+
+/* ВЫБОР СЛОЖНОСТИ */
+#screen-difficulty{background:#fdf6ec;padding:0}
+.diff-inner{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;position:relative}
+.rules-banner{
+  width:100%;padding:22px 20px 46px;text-align:center;position:relative;
+  border-radius:0 0 34px 34px;color:#fff;overflow:hidden;min-height:230px;
+  display:flex;flex-direction:column;align-items:center;
+  background-size:cover;background-position:center;
+}
+.rules-banner .banner-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.55));z-index:0;
+}
+.rules-banner > *{position:relative;z-index:2}
+.diff-back-btn{
+  position:absolute;top:16px;left:16px;width:54px;height:54px;border-radius:50%;
+  background:#fff;border:none;display:flex;justify-content:center;align-items:center;
+  box-shadow:0 5px 12px rgba(0,0,0,.25);cursor:pointer;z-index:5;
+}
+.rules-title{
+  font-size:22px;font-weight:900;text-transform:uppercase;margin:6px 0 12px;
+  text-shadow:0 2px 6px rgba(0,0,0,.35);
+}
+.rules-text{
+  font-size:15px;font-weight:800;line-height:1.5;text-shadow:0 1px 4px rgba(0,0,0,.4);max-width:92%;
+}
+.diff-emoji-container{margin-top:-58px;margin-bottom:8px;z-index:4}
+.diff-emoji-bg{
+  width:118px;height:118px;background:#fff;border-radius:50%;
+  display:flex;justify-content:center;align-items:center;
+  box-shadow:0 14px 30px rgba(0,0,0,.22),0 0 0 8px rgba(255,255,255,.55);overflow:hidden;
+}
+.diff-level-text{font-size:36px;font-weight:900;margin-bottom:26px;text-transform:uppercase;letter-spacing:2px}
+.slider-container{width:86%;margin-bottom:38px;position:relative;padding:16px 0}
+.slider-track{
+  width:100%;height:34px;background:linear-gradient(90deg,#f5a623,#8e44ad,#ff4d5e);
+  border-radius:20px;border:5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.14);position:relative;
+}
+.slider-fill{position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,#ffd27a,#f5a623);border-radius:20px}
+.slider-thumb{
+  position:absolute;top:50%;transform:translate(-50%,-50%);width:52px;height:52px;
+  background:#fff;border-radius:50%;border:8px solid #f5a623;pointer-events:none;
+  box-shadow:0 4px 12px rgba(0,0,0,.25);
+}
+input[type=range].diff-range{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:10;margin:0}
+.play-btn-main{
+  width:82%;padding:20px;border-radius:22px;border:none;font-size:26px;font-weight:900;color:#fff;
+  letter-spacing:2px;text-transform:uppercase;background:linear-gradient(180deg,#ffc25c,#f5a623);
+  box-shadow:0 10px 0 #c97f0d;
+}
+.play-btn-main .lvl-sub{display:block;font-size:14px;font-weight:900;margin-top:4px;text-transform:none;letter-spacing:0}
+.play-btn-main:active{transform:translateY(7px);box-shadow:0 3px 0 #c97f0d}
+.help-btn{
+  position:absolute;right:20px;bottom:26px;width:58px;height:58px;border-radius:18px;border:none;
+  background:linear-gradient(180deg,#9b6bd6,#8e44ad);color:#fff;font-size:30px;font-weight:900;
+  box-shadow:0 7px 0 #6c3483;cursor:pointer;
+}
+
+/* КАК ИГРАТЬ */
+#howto-modal{
+  display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(10,10,20,.85);z-index:2000;justify-content:center;align-items:center;
+}
+#howto-modal.show{display:flex}
+.howto-card{
+  background:#fffaf2;padding:24px;border-radius:28px;width:88%;max-width:420px;
+  text-align:center;color:#2c3e50;
+}
+.howto-card h2{margin:0 0 14px;font-size:22px}
+.howto-card .howto-text{font-size:14px;font-weight:700;color:#4a5568;line-height:1.6;margin:18px 0}
+.howto-card .howto-img{
+  background:#fff;border-radius:18px;padding:18px;margin-bottom:14px;
+  display:flex;justify-content:center;align-items:center;
+}
+.howto-ok{
+  width:100%;padding:16px;border-radius:18px;border:none;font-size:19px;font-weight:900;color:#fff;
+  background:linear-gradient(180deg,#a97bdf,#8e44ad);box-shadow:0 7px 0 #6c3483;cursor:pointer;
+  text-transform:uppercase;
+}
+
+/* НАСТРОЙКИ / ПОЛИТИКА */
+#screen-settings,#screen-privacy{background:#fdf5e6;padding:0}
+.settings-header{
+  width:100%;display:flex;align-items:center;gap:12px;padding:18px 16px;
+  background:#fff;border-bottom:3px solid #d9a97c;position:sticky;top:0;z-index:5;
+}
+.settings-back{
+  width:44px;height:44px;border-radius:50%;border:none;background:transparent;
+  display:flex;justify-content:center;align-items:center;cursor:pointer;
+}
+.settings-title{font-size:26px;font-weight:900;color:#a85a2a;text-transform:uppercase}
+.settings-body{width:100%;padding:22px 20px 40px;display:flex;flex-direction:column;gap:22px}
+.set-row{display:flex;flex-direction:column;gap:10px}
+.set-row.inline{flex-direction:row;align-items:center;justify-content:space-between}
+.set-label{font-size:19px;font-weight:900;color:#4a4a4a}
+.set-slider-wrap{position:relative;width:100%;height:26px;display:flex;align-items:center}
+.set-slider-track{width:100%;height:14px;background:#e0b8d0;border-radius:8px;overflow:hidden}
+.set-slider-fill{height:100%;background:#b06aa0;border-radius:8px;width:50%}
+.set-slider-thumb{
+  position:absolute;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;
+  border-radius:50%;background:#9b4d8f;pointer-events:none;border:4px solid #fdf5e6;
+}
+.set-slider-wrap input[type=range]{
+  position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:10;margin:0;
+}
+.toggle{width:92px;height:42px;border-radius:22px;background:#cfd4da;position:relative;cursor:pointer}
+.toggle.on{background:#e3c5e8}
+.toggle .tick{
+  position:absolute;left:14px;top:8px;font-size:20px;font-weight:900;color:#fff;opacity:0;
+}
+.toggle .cross{
+  position:absolute;right:12px;top:8px;font-size:20px;font-weight:900;color:#555;opacity:1;
+}
+.toggle .knob{
+  width:36px;height:36px;border-radius:50%;background:#5a5a5a;position:absolute;top:3px;left:3px;
+  transition:.2s;
+}
+.toggle.on .knob{left:53px;background:#9b4d8f}
+.toggle.on .tick{opacity:1}
+.toggle.on .cross{opacity:0}
+.lang-btn{
+  margin-top:8px;display:flex;align-items:center;gap:10px;background:#8e44ad;color:#fff;border:none;
+  border-radius:14px;padding:12px 18px;font-size:18px;font-weight:900;cursor:pointer;
+  box-shadow:0 5px 0 #6c3483;text-align:left;
+}
+.settings-footer{
+  margin-top:auto;text-align:center;font-size:13px;font-weight:800;color:#8e44ad;padding:18px 20px;line-height:1.5;
+}
+.settings-footer a{color:#8e44ad;text-decoration:underline;cursor:pointer}
+.privacy-body{
+  width:100%;padding:18px 20px 40px;font-size:14px;font-weight:700;color:#3a3a3a;line-height:1.6;
+}
+.privacy-body h3{font-size:17px;margin:16px 0 6px;color:#a85a2a}
+.promo-box{display:flex;gap:8px;width:100%}
+.promo-input{
+  flex:1;padding:14px 16px;border-radius:14px;border:2px solid #d9c7b5;background:#fff;
+  font-size:15px;font-weight:800;color:#23303f;outline:none;
+}
+.promo-btn{
+  padding:14px 18px;border-radius:14px;border:none;background:linear-gradient(180deg,#9b6bd6,#8e44ad);
+  color:#fff;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #6c3483;text-transform:uppercase;
+}
+
+/* МАГАЗИН */
+#screen-shop{background:#fdf5e6;padding:0}
+.shop-header{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:18px 16px;background:#fff;border-bottom:3px solid #f5a623;position:sticky;top:0;z-index:5;
+}
+.shop-title{font-size:24px;font-weight:900;color:#c97f0d;text-transform:uppercase}
+.shop-coins{
+  display:flex;align-items:center;gap:6px;background:linear-gradient(180deg,#fff7e6,#ffe4c4);
+  color:#e67e22;padding:8px 16px;border-radius:16px;font-weight:900;font-size:16px;
+}
+.shop-body{width:100%;padding:20px 18px 40px;display:flex;flex-direction:column;gap:14px}
+.shop-sub{font-size:15px;font-weight:900;color:#7f8c8d;text-transform:uppercase;margin-top:6px}
+.shop-item{
+  display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:20px;
+  padding:16px 18px;box-shadow:0 8px 20px rgba(0,0,0,.10);border:2px solid #f5a62333;
+}
+.shop-item .left{display:flex;align-items:center;gap:12px}
+.shop-item .icon{
+  width:48px;height:48px;border-radius:14px;background:linear-gradient(180deg,#ffe97a,#f6e05e);
+  display:flex;justify-content:center;align-items:center;font-size:24px;box-shadow:0 4px 0 #c9b52e;
+}
+.shop-item .name{font-size:16px;font-weight:900}
+.shop-item .desc{font-size:12px;font-weight:700;color:#7f8c8d}
+.shop-item .buy{
+  background:linear-gradient(180deg,#ffd27a,#f5a623);color:#fff;border:none;border-radius:14px;
+  padding:10px 16px;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #c97f0d;white-space:nowrap;
+}
+
+/* ОБЩЕЕ */
+.back-btn{
+  width:58px;height:58px;border-radius:50%;background:#fff;border:none;
+  box-shadow:0 6px 16px rgba(0,0,0,.14);display:flex;justify-content:center;align-items:center;
+  cursor:pointer;flex-shrink:0;
+}
+.diff-label{
+  background:#9e9e9e;color:#fff;padding:4px 14px;border-radius:10px;font-size:11px;font-weight:900;
+  text-transform:uppercase;
+}
+.level-label{font-size:22px;font-weight:900;color:#a85a8a}
+.game-top{
+  width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;
+  margin-top:6px;margin-bottom:14px;
+}
+.stat-bubble{
+  background:#fff;padding:9px 30px;border-radius:26px;font-size:18px;font-weight:900;
+  display:flex;align-items:center;gap:8px;box-shadow:0 6px 14px rgba(0,0,0,.08);
+}
+
+/* МЯУДОКУ */
+#screen-miao{background:#fdf6ec;padding-bottom:14px}
+.miao-top{width:100%;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:10px}
+.miao-pill{
+  background:#fff;border-radius:28px;padding:6px 18px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 6px 16px rgba(0,0,0,.08);font-weight:900;min-height:62px;
+}
+.miao-pill.cnt{flex:0 0 auto;min-width:150px;justify-content:center}
+.miao-pill.hearts{
+  flex:1;justify-content:center;color:#e74c3c;font-size:23px;letter-spacing:2px;gap:6px;white-space:nowrap;
+}
+.cat-head{
+  width:42px;height:42px;border-radius:50%;background:#fbe9f1;display:flex;justify-content:center;
+  align-items:center;overflow:hidden;flex-shrink:0;
+}
+.cat-head img{width:100%;height:100%;object-fit:contain}
+.cat-head svg{width:88%;height:88%}
+.miao-pill .val{color:#27ae60;font-size:24px}
+.miao-grid-wrap{width:100%;padding:0 16px}
+.miao-grid{
+  display:grid;gap:6px;width:100%;aspect-ratio:1;background:#fff;padding:10px;border-radius:22px;
+  box-shadow:0 10px 26px rgba(0,0,0,.08);
+}
+.m-cell{
+  border-radius:14px;display:flex;justify-content:center;align-items:center;cursor:pointer;position:relative;
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.12);min-height:28px;touch-action:manipulation;transition:transform .08s;
+}
+.m-cell:active{transform:scale(.94)}
+.m-cell.cat{background:#fff !important;box-shadow:inset 0 0 0 2px #ffe4ee}
+.m-cell.cat img{width:104%;height:104%;object-fit:contain;pointer-events:none}
+.m-cell.cat svg{width:92%;height:92%}
+.m-cell.cross::after{content:'✕';font-size:36px;font-weight:900;color:rgba(255,255,255,.95);line-height:1}
+.m-cell.wrong{background:#ff4d5e !important;animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miao-bottom{display:flex;justify-content:space-between;width:100%;padding:22px 34px 6px;margin-top:auto}
+.miao-circle-btn{
+  display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;border:none;
+  background:transparent;font-weight:900;font-size:14px;color:#c97f0d;
+}
+.miao-circle-btn .circ{
+  width:72px;height:72px;border-radius:50%;background:linear-gradient(180deg,#ffd27a,#f5a623);
+  display:flex;justify-content:center;align-items:center;box-shadow:0 7px 0 #c97f0d;color:#fff;
+}
+.miao-circle-btn:active .circ{transform:translateY(5px);box-shadow:0 2px 0 #c97f0d}
+.miao-circle-btn .circ svg{width:34px;height:34px}
+
+/* СОВПАДЕНИЕ ЧИСЕЛ */
+.sum10-grid{
+  display:grid;grid-template-columns:repeat(9,1fr);gap:1px;background:#bdc3c7;padding:2px;
+  border:2px solid #95a5a6;border-radius:6px;width:96%;margin-bottom:16px;
+}
+.s10-cell{
+  aspect-ratio:1;display:flex;justify-content:center;align-items:center;font-size:17px;font-weight:800;
+  cursor:pointer;background:#fff;color:#000;
+}
+.s10-cell.empty{background:#f4f6f7;cursor:default}
+.s10-cell.selected{background:#00cec9;color:#fff}
+.s10-cell.hint{background:#f6e05e}
+.bottom-controls{width:96%;display:flex;justify-content:space-between;gap:12px;margin-bottom:20px}
+.add-btn{
+  flex:1;padding:18px;border-radius:20px;border:none;font-size:19px;font-weight:900;color:#fff;
+  background:linear-gradient(180deg,#ffc25c,#f5a623);box-shadow:0 9px 0 #c97f0d;cursor:pointer;
+  text-transform:uppercase;
+}
+.hint-btn{
+  width:74px;height:74px;border-radius:20px;border:none;cursor:pointer;display:flex;
+  justify-content:center;align-items:center;background:linear-gradient(180deg,#ffe97a,#f6e05e);
+  box-shadow:0 9px 0 #c9b52e;font-size:30px;
+}
+
+/* БЛОК БАСТ */
+#screen-block{background:#fdf6ec;padding-bottom:14px}
+.block-top{
+  width:100%;display:flex;justify-content:space-between;align-items:center;
+  padding:14px 12px;margin-bottom:8px;gap:8px;
+}
+.block-btn{
+  width:56px;height:56px;border-radius:50%;background:#fff;border:none;font-size:22px;
+  color:#e84393;display:flex;justify-content:center;align-items:center;font-weight:900;
+  cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.10);flex-shrink:0;
+}
+.block-stats{display:flex;gap:10px;flex:1;justify-content:center}
+.block-stat{
+  background:linear-gradient(180deg,#2b203e,#1b1329);border-radius:16px;padding:8px 18px;text-align:center;
+  min-width:118px;box-shadow:0 8px 18px rgba(0,0,0,.25);
+}
+.block-stat .title{
+  font-size:9px;color:#fff;font-weight:800;text-transform:uppercase;letter-spacing:.5px;opacity:.9;
+}
+.block-stat .value{font-size:26px;color:#fff;font-weight:900;line-height:1.15}
+.block-stat .value.red{color:#ff4d5e}
+.block-board-wrapper{
+  background:#fff;padding:10px;border-radius:24px;width:94%;border:3px solid #1e162b;
+  box-shadow:0 16px 36px rgba(30,40,60,.12);flex-shrink:0;
+}
+.block-board{
+  display:grid;gap:4px;border-radius:14px;aspect-ratio:1;background:#1e162b;padding:8px;
+  box-shadow:inset 0 3px 10px rgba(0,0,0,.4);will-change:contents;contain:layout style paint;
+}
+.b-cell{
+  background:#2d2440;border-radius:6px;position:relative;box-shadow:inset 0 3px 6px rgba(0,0,0,.35);
+  min-height:20px;transition:background .08s,transform .08s,opacity .1s;
+}
+.b-cell.filled{
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.28),inset 0 5px 0 rgba(255,255,255,.35),0 4px 8px rgba(0,0,0,.25);
+  border-radius:7px;
+}
+.b-cell.highlight-ok{background:#3a7d5c;box-shadow:inset 0 0 0 2px #2ecc71}
+.b-cell.highlight-bad{background:#7d3a45;box-shadow:inset 0 0 0 2px #e74c3c}
+.pieces-row{
+  display:flex;justify-content:space-around;width:100%;padding:22px 10px;gap:10px;
+  min-height:120px;align-items:center;
+}
+.piece-wrapper{
+  display:flex;justify-content:center;align-items:center;touch-action:none;cursor:grab;
+  min-height:72px;padding:6px;border-radius:14px;
+}
+.piece{display:grid;gap:0;pointer-events:none;border-radius:8px;overflow:hidden}
+.p-cell{
+  border-radius:8px;box-shadow:inset 0 -7px 0 rgba(0,0,0,.28),inset 0 6px 0 rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.25);
+  border:1px solid rgba(0,0,0,.12);
+}
+.block-bottom{display:flex;justify-content:center;gap:22px;width:100%;margin-top:4px;padding-bottom:12px}
+.circle-btn{
+  width:70px;height:70px;border-radius:50%;border:none;background:linear-gradient(180deg,#ffd27a,#f5a623);
+  cursor:pointer;display:flex;justify-content:center;align-items:center;position:relative;
+  box-shadow:0 7px 0 #c97f0d;
+}
+.circle-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #c97f0d}
+.circle-btn svg{width:32px;height:32px}
+.circle-btn.disabled{opacity:.4;pointer-events:none}
+.circle-btn.undo-btn{background:linear-gradient(180deg,#5b6779,#435063);box-shadow:0 7px 0 #2e3746}
+.badge{
+  position:absolute;top:-4px;right:-4px;background:#fff;color:#e67e22;font-size:13px;font-weight:900;
+  width:26px;height:26px;border-radius:50%;display:flex;justify-content:center;align-items:center;
+  border:2px solid #e67e22;
+}
+
+/* СУДОКУ */
+.sudoku-grid{
+  display:grid;grid-template-columns:repeat(9,1fr);gap:1px;background:#2c3e50;padding:2px;
+  border:2px solid #2c3e50;border-radius:8px;width:96%;aspect-ratio:1;margin-bottom:16px;
+}
+.su-cell{
+  display:flex;justify-content:center;align-items:center;font-size:21px;font-weight:900;
+  background:#fff;color:#23303f;cursor:pointer;
+}
+.su-cell.fixed{background:#ecf0f1;color:#7f8c8d;cursor:default}
+.su-cell.selected{background:#3498db;color:#fff}
+.su-cell.error{background:#ff4d5e;color:#fff}
+.sudoku-controls{display:flex;gap:6px;margin-bottom:16px;width:96%;justify-content:center;flex-wrap:wrap}
+.num-btn{
+  width:46px;height:54px;border-radius:13px;border:none;background:#fff;font-size:23px;
+  font-weight:900;color:#23303f;box-shadow:0 5px 0 #d5dbe0;cursor:pointer;
+}
+.num-btn.erase{background:#ff4d5e;color:#fff;box-shadow:0 5px 0 #c0392b}
+
+/* МОДАЛКИ */
+.modal{
+  display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(10,10,20,.85);
+  z-index:1000;justify-content:center;align-items:center;
+}
+.modal.show{display:flex}
+.win-card{
+  background:linear-gradient(180deg,#fff,#fdf6ec);padding:32px 28px 26px;border-radius:30px;
+  text-align:center;width:84%;max-width:360px;box-shadow:0 18px 40px rgba(30,40,60,.16);
+}
+.win-card h2{margin:0 0 8px;color:#f5a623}
+.win-card p{margin:0 0 14px;color:#4a5568;font-weight:700}
+.win-card .btn-main{
+  width:100%;padding:16px;border-radius:18px;border:none;font-size:19px;font-weight:900;color:#fff;
+  background:linear-gradient(180deg,#ffc25c,#f5a623);box-shadow:0 7px 0 #c97f0d;cursor:pointer;margin-top:12px;
+}
+.win-card .btn-life{
+  width:100%;padding:16px;border-radius:18px;border:none;font-size:19px;font-weight:900;color:#fff;
+  background:linear-gradient(180deg,#5be584,#27ae60);box-shadow:0 7px 0 #1e8449;cursor:pointer;
+  margin-top:12px;display:none;
+}
+#resume-modal{
+  display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(20,20,30,.80);
+  z-index:3000;justify-content:center;align-items:center;flex-direction:column;
+}
+#resume-modal.show{display:flex}
+.resume-title{
+  font-size:38px;font-weight:900;color:#f5a623;text-align:center;line-height:1.15;margin-bottom:44px;padding:0 20px;
+}
+.resume-btns{display:flex;gap:16px;padding:0 24px;width:100%;max-width:440px;justify-content:center}
+.resume-btn{
+  flex:1;padding:22px 12px;border-radius:20px;border:none;font-size:17px;font-weight:900;color:#fff;
+  cursor:pointer;text-transform:uppercase;box-shadow:0 8px 0 rgba(0,0,0,.3);
+}
+.resume-btn.restart{background:linear-gradient(180deg,#ff7a7a,#e74c3c)}
+.resume-btn.cont{background:linear-gradient(180deg,#5be584,#27ae60)}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="screen-loading" class="screen active">
+  <div class="load-logo">OFFLINE GAMES</div>
+  <div class="load-line"></div>
+  <div class="load-sub">NO WIFI GAMES</div>
+  <div class="load-text">Загрузка 10000+ уровней...</div>
+  <div class="load-bar-bg"><div class="load-bar-fill" id="load-bar-fill">0%</div></div>
+</div>
+
+<div id="screen-menu" class="screen">
+  <div class="menu-top">
+    <div class="menu-icon" onclick="openSettings()"><span></span><span></span><span></span></div>
+    <div class="energy">⚡ <span id="menu-coins">0</span></div>
+    <button class="shop-btn" onclick="openShop()">🛒 МАГАЗИН</button>
+  </div>
+  <div class="menu-grid">
+    <div class="game-card" onclick="goToDifficulty('miao')">
+      <div class="card-title" style="color:#e84393">PETDOKU</div>
+      <div class="preview-box preview-miao">
+        <img src="miao.png" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="display:flex"><div id="preview-cat-big" style="width:70%;height:70%"></div></div>
+      </div>
+    </div>
+    <div class="game-card" onclick="goToDifficulty('block')">
+      <div class="card-title" style="color:#f5a623">БЛОК БАСТ</div>
+      <div class="preview-box preview-block">
+        <img src="block.png" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="display:flex"></div>
+      </div>
+    </div>
+    <div class="game-card" onclick="goToDifficulty('sum10')">
+      <div class="card-title" style="color:#00b8e6">СОВПАДЕНИЕ ЧИСЕЛ</div>
+      <div class="preview-box preview-sum">
+        <img src="sum.png" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="display:flex"></div>
+      </div>
+    </div>
+    <div class="game-card" onclick="goToDifficulty('sudoku')">
+      <div class="card-title" style="color:#6c5ce7">СУДОКУ</div>
+      <div class="preview-box preview-sudoku">
+        <img src="sudoku.png" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="display:flex"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- НАСТРОЙКИ -->
+<div id="screen-settings" class="screen">
+  <div class="settings-header">
+    <button class="settings-back" onclick="showScreen('screen-menu')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#b06aa0" stroke-width="3.5"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="settings-title">НАСТРОЙКИ</div>
+  </div>
+  <div class="settings-body">
+    <div class="set-row">
+      <div class="set-label">Громкость</div>
+      <div class="set-slider-wrap">
+        <div class="set-slider-track"><div class="set-slider-fill" id="vol-fill" style="width:100%"></div></div>
+        <div class="set-slider-thumb" id="vol-thumb" style="left:100%"></div>
+        <input type="range" min="0" max="100" value="100" oninput="setSlider('vol', this.value)">
+      </div>
+    </div>
+    <div class="set-row inline">
+      <div class="set-label">Музыка</div>
+      <div class="toggle on" id="tog-music" onclick="toggleSetting('music', this)">
+        <span class="tick">✓</span><span class="cross">✕</span><div class="knob"></div>
+      </div>
+    </div>
+    <div class="set-row inline">
+      <div class="set-label">Тёмный режим</div>
+      <div class="toggle" id="tog-dark" onclick="toggleSetting('dark', this)">
+        <span class="tick">✓</span><span class="cross">✕</span><div class="knob"></div>
+      </div>
+    </div>
+    <div class="set-row inline">
+      <div class="set-label">Вибрация</div>
+      <div class="toggle on" id="tog-vibe" onclick="toggleSetting('vibe', this)">
+        <span class="tick">✓</span><span class="cross">✕</span><div class="knob"></div>
+      </div>
+    </div>
+    <div class="set-row inline">
+      <div class="set-label">Целевая реклама</div>
+      <div class="toggle" id="tog-ads" onclick="toggleSetting('ads', this)">
+        <span class="tick">✓</span><span class="cross">✕</span><div class="knob"></div>
+      </div>
+    </div>
+    <div class="set-row">
+      <div class="set-label">Язык</div>
+      <button class="lang-btn" onclick="cycleLang()"><div id="lang-name" style="font-size:15px">Русский</div></button>
+    </div>
+    <div class="set-row">
+      <div class="set-label">Промокод</div>
+      <div class="promo-box">
+        <input class="promo-input" id="promo-input" placeholder="offlinegames...">
+        <button class="promo-btn" onclick="applyPromo()">OK</button>
+      </div>
+    </div>
+  </div>
+  <div class="settings-footer">Наши <a onclick="openPrivacy()">Условия</a> и <a onclick="openPrivacy()">Политика конфиденциальности</a>.</div>
+</div>
+
+<!-- ПОЛИТИКА -->
+<div id="screen-privacy" class="screen">
+  <div class="settings-header">
+    <button class="settings-back" onclick="showScreen('screen-settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#b06aa0" stroke-width="3.5"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="settings-title" style="font-size:20px">КОНФИДЕНЦИАЛЬНОСТЬ</div>
+  </div>
+  <div class="privacy-body">
+    <p>Мы уважаем вашу конфиденциальность. Игра работает офлайн, прогресс и настройки хранятся только на устройстве.</p>
+    <h3>Данные</h3><p>Мы не собираем персональные данные.</p>
+    <h3>Реклама</h3><p>Целевую рекламу можно отключить в Настройках.</p>
+    <h3>Контакты</h3><p>support@offlinegames.app</p>
+  </div>
+</div>
+
+<!-- МАГАЗИН -->
+<div id="screen-shop" class="screen">
+  <div class="shop-header">
+    <button class="settings-back" onclick="showScreen('screen-menu')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="3.5"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="shop-title">МАГАЗИН</div>
+    <div class="shop-coins">⚡ <span id="shop-coins">0</span></div>
+  </div>
+  <div class="shop-body">
+    <div class="shop-sub">Подсказки</div>
+    <div class="shop-item"><div class="left"><div class="icon">💡</div><div><div class="name">1 подсказка</div><div class="desc">Пригодится в любой игре</div></div></div><button class="buy" onclick="buyHint(1, 3)">🪙 3</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">💡</div><div><div class="name">3 подсказки</div><div class="desc">Выгоднее на 20%</div></div></div><button class="buy" onclick="buyHint(3, 6)">🪙 6</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">💡</div><div><div class="name">6 подсказок</div><div class="desc">Выгоднее на 35%</div></div></div><button class="buy" onclick="buyHint(6, 15)">🪙 15</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">💡</div><div><div class="name">9 подсказок</div><div class="desc">Лучшая цена!</div></div></div><button class="buy" onclick="buyHint(9, 21)">🪙 21</button></div>
+    <div class="shop-sub">Жизни</div>
+    <div class="shop-item"><div class="left"><div class="icon">❤️</div><div><div class="name">1 жизнь</div><div class="desc">Продолжить игру</div></div></div><button class="buy" onclick="buyLives(1, 4)">🪙 4</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">❤️</div><div><div class="name">3 жизни</div><div class="desc">Выгоднее</div></div></div><button class="buy" onclick="buyLives(3, 10)">🪙 10</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">❤️</div><div><div class="name">6 жизней</div><div class="desc">Хорошая цена</div></div></div><button class="buy" onclick="buyLives(6, 21)">🪙 21</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">❤️</div><div><div class="name">9 жизней</div><div class="desc">Лучшая цена!</div></div></div><button class="buy" onclick="buyLives(9, 30)">🪙 30</button></div>
+    <div class="shop-sub">Акции</div>
+    <div class="shop-item" style="border-color:#ff6b6b">
+      <div class="left"><div class="icon" style="background:linear-gradient(180deg,#ff9a9a,#ff6b6b);box-shadow:0 4px 0 #c0392b">🎁</div><div><div class="name">Набор начинающего</div><div class="desc">+5 ❤️ +5 💡 — 30 🪙</div></div></div>
+      <button class="buy" onclick="buyBundle()">🪙 30</button>
+    </div>
+  </div>
+</div>
+
+<!-- ВЫБОР СЛОЖНОСТИ -->
+<div id="screen-difficulty" class="screen">
+  <div class="diff-inner">
+    <div class="rules-banner" id="rules-banner">
+      <div class="banner-overlay"></div>
+      <button class="diff-back-btn" onclick="showScreen('screen-menu')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="3.5"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="rules-title" id="diff-game-name">PETDOKU</div>
+      <div class="rules-text" id="diff-rules"></div>
+    </div>
+    <div class="diff-emoji-container"><div class="diff-emoji-bg" id="diff-emoji"></div></div>
+    <div class="diff-level-text" id="diff-title">СРЕДНИЙ</div>
+    <div class="slider-container">
+      <div class="slider-track">
+        <div class="slider-fill" id="slider-fill" style="width:50%"></div>
+        <div class="slider-thumb" id="slider-thumb" style="left:50%"></div>
+      </div>
+      <input type="range" class="diff-range" min="1" max="100" value="50" id="diff-slider" oninput="handleSlider(this.value)">
+    </div>
+    <button class="play-btn-main" onclick="startSelectedGame()">ИГРАТЬ<span class="lvl-sub" id="play-lvl-sub">Уровень 1</span></button>
+    <button class="help-btn" onclick="openHowTo()">?</button>
+  </div>
+</div>
+
+<!-- КАК ИГРАТЬ -->
+<div id="howto-modal">
+  <div class="howto-card">
+    <h2 id="howto-title">КАК ИГРАТЬ</h2>
+    <div class="howto-img" id="howto-img"></div>
+    <div class="howto-text" id="howto-text"></div>
+    <button class="howto-ok" onclick="closeHowTo()">OK</button>
+  </div>
+</div>
+
+<!-- МЯУДОКУ -->
+<div id="screen-miao" class="screen">
+  <div class="miao-top">
+    <button class="back-btn" onclick="leaveGame('miao')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#c97f0d" stroke-width="3"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="miao-pill cnt">
+      <div class="cat-head" id="miao-cat-pill"></div>
+      <span class="val" id="miao-counter">0/7</span>
+    </div>
+    <div class="miao-pill hearts" id="miao-lives">❤️❤️❤️</div>
+    <button class="back-btn" onclick="restartMiao()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#a85a8a" stroke-width="3"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+  <div class="miao-grid-wrap"><div class="miao-grid" id="miao-grid"></div></div>
+  <div class="miao-bottom">
+    <button class="miao-circle-btn" onclick="undoMiao()">
+      <div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg></div>
+      Отменить
+    </button>
+    <button class="miao-circle-btn" onclick="hintMiao()">
+      <div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 00-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0012 2z"/></svg></div>
+      Подсказка
+    </button>
+  </div>
+</div>
+
+<!-- СОВПАДЕНИЕ -->
+<div id="screen-sum10" class="screen">
+  <div class="miao-top">
+    <button class="back-btn" onclick="leaveGame('sum10')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="3"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="header-center"><div class="diff-label" id="sum-diff">СРЕДНИЙ</div><div class="level-label" id="sum-level">Уровень 1</div></div>
+    <button class="back-btn" onclick="restartSum10()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="3"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+  <div class="game-top">
+    <div class="stat-bubble">Счёт: <span id="sum-score" style="color:#27ae60">0</span></div>
+    <div class="stat-bubble">Ходы: <span id="sum-moves" style="color:#27ae60">0</span></div>
+  </div>
+  <div class="sum10-grid" id="sum10-grid"></div>
+  <div class="bottom-controls">
+    <button class="add-btn" id="sum-add-btn" onclick="addRowsSum10()">ДОБАВИТЬ (3)</button>
+    <button class="hint-btn" onclick="hintSum10()">💡</button>
+  </div>
+</div>
+
+<!-- БЛОК БАСТ -->
+<div id="screen-block" class="screen">
+  <div class="block-top">
+    <button class="block-btn" onclick="leaveGame('block')">❮</button>
+    <div class="block-stats">
+      <div class="block-stat"><div class="title">РЕЖИМ</div><div class="value" id="block-level">СРЕДНИЙ</div></div>
+      <div class="block-stat"><div class="title">СЧЁТ</div><div class="value red" id="block-score">0</div></div>
+    </div>
+    <button class="block-btn" onclick="restartBlock()">↻</button>
+  </div>
+  <div class="block-board-wrapper"><div class="block-board" id="block-board"></div></div>
+  <div class="pieces-row" id="block-pieces"></div>
+  <div class="block-bottom">
+    <button class="circle-btn undo-btn" id="block-undo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg></button>
+    <button class="circle-btn" id="block-shuffle"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><div class="badge" id="block-shuffle-badge">1</div></button>
+    <button class="circle-btn" id="block-hint"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg><div class="badge" id="block-hint-badge">1</div></button>
+  </div>
+</div>
+
+<!-- СУДОКУ -->
+<div id="screen-sudoku" class="screen">
+  <div class="miao-top">
+    <button class="back-btn" onclick="leaveGame('sudoku')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6c5ce7" stroke-width="3"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="header-center"><div class="diff-label" id="su-diff">СРЕДНИЙ</div><div class="level-label" id="su-level">Уровень 1</div></div>
+    <button class="back-btn" onclick="restartSudoku()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6c5ce7" stroke-width="3"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+  <div class="game-top"><div class="stat-bubble">Ошибки: <span id="su-mistakes" style="color:#e74c3c">0</span></div></div>
+  <div class="sudoku-grid" id="sudoku-grid"></div>
+  <div class="sudoku-controls" id="sudoku-controls"></div>
+</div>
+
+<div id="modal" class="modal">
+  <div class="win-card">
+    <div id="modal-emoji" style="font-size:56px;margin-bottom:8px">🎉</div>
+    <h2 id="modal-title">Уровень пройден!</h2>
+    <p id="modal-text">Переходим на новый уровень...</p>
+    <button id="modal-btn" class="btn-main" onclick="closeModal()">OK</button>
+    <button id="modal-life-btn" class="btn-life" onclick="useExtraLife()">+1 ЖИЗНЬ</button>
+  </div>
+</div>
+
+<div id="resume-modal">
+  <div class="resume-title">Продолжить предыдущую игру?</div>
+  <div class="resume-btns">
+    <button class="resume-btn restart" onclick="resumeChoice(false)">Перезапустить</button>
+    <button class="resume-btn cont" onclick="resumeChoice(true)">Продолжить</button>
+  </div>
+</div>
+
+</div>
+<script>
+/* ===== ХРАНИЛИЩЕ ===== */
+const store = {
+  get(k, def){
+    try{
+      const v = localStorage.getItem('og_' + k);
+      return v === null ? def : JSON.parse(v);
+    }catch(e){ return def; }
+  },
+  set(k, v){ try{ localStorage.setItem('og_' + k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('og_' + k); }catch(e){} }
+};
+
+/* ===== ЗАГРУЗКА ===== */
+let loadP = 0;
+const loadInt = setInterval(() => {
+  loadP += Math.random() * 18;
+  if(loadP > 100) loadP = 100;
+  document.getElementById('load-bar-fill').style.width = loadP + '%';
+  document.getElementById('load-bar-fill').innerText = Math.floor(loadP) + '%';
+  if(loadP === 100){
+    clearInterval(loadInt);
+    setTimeout(() => showScreen('screen-menu'), 350);
+  }
+}, 90);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+function openModal(title, text, emoji, btnText, btnAction, showLifeBtn){
+  document.getElementById('modal-title').innerText = title;
+  document.getElementById('modal-text').innerText = text;
+  document.getElementById('modal-emoji').innerText = emoji || '🎉';
+  const btn = document.getElementById('modal-btn');
+  btn.innerText = btnText || 'OK';
+  btn.onclick = btnAction || closeModal;
+  document.getElementById('modal-life-btn').style.display = showLifeBtn ? 'block' : 'none';
+  document.getElementById('modal').classList.add('show');
+}
+function openPrivacy(){ showScreen('screen-privacy'); }
+
+/* ===== ЭКОНОМИКА ===== */
+let coins = store.get('coins', 0);
+let hints = store.get('hints', 3);
+let lives = store.get('lives', 3);
+
+function updateCoinsUI(){
+  document.getElementById('menu-coins').innerText = coins;
+  document.getElementById('shop-coins').innerText = coins;
+}
+function addCoins(n){ coins += n; store.set('coins', coins); updateCoinsUI(); }
+function useHint(){
+  if(hints <= 0){
+    openModal('Нет подсказок!', 'Купи подсказки.', '💡', 'В МАГАЗИН', () => { closeModal(); openShop(); });
+    return false;
+  }
+  hints--;
+  store.set('hints', hints);
+  return true;
+}
+function buyHint(count, cost){
+  if(coins < cost){
+    openModal('Недостаточно монет!', 'Нужно ещё ' + (cost - coins) + ' 🪙', '😕', 'OK', closeModal);
+    return;
+  }
+  coins -= cost; hints += count;
+  store.set('coins', coins); store.set('hints', hints);
+  updateCoinsUI();
+  openModal('Куплено!', '+' + count + ' подсказок', '🛒', 'OK', closeModal);
+}
+function buyLives(count, cost){
+  if(coins < cost){
+    openModal('Недостаточно монет!', 'Нужно ещё ' + (cost - coins) + ' 🪙', '😕', 'OK', closeModal);
+    return;
+  }
+  coins -= cost; lives += count;
+  store.set('coins', coins); store.set('lives', lives);
+  updateCoinsUI();
+  openModal('Куплено!', '+' + count + ' жизней', '❤️', 'OK', closeModal);
+}
+function buyBundle(){
+  if(coins < 30){
+    openModal('Недостаточно монет!', 'Нужно ещё ' + (30 - coins) + ' 🪙', '😕', 'OK', closeModal);
+    return;
+  }
+  coins -= 30; lives += 5; hints += 5;
+  store.set('coins', coins); store.set('lives', lives); store.set('hints', hints);
+  updateCoinsUI();
+  openModal('Куплено!', '+5 ❤️ +5 💡', '🎁', 'OK', closeModal);
+}
+function useExtraLife(){
+  if(lives <= 0) return;
+  lives--;
+  store.set('lives', lives);
+  closeModal();
+  if(currentGame === 'miao'){ mLives = 1; renderMiao(); }
+  if(currentGame === 'sudoku'){ suMistakes = 0; renderSudoku(); }
+}
+
+/* ===== ПРОМОКОДЫ ===== */
+const PROMOS = {
+  'offlinegamesstart': {type:'hints', n:3},
+  'offlinegames2027': {type:'coins', n:27},
+  'offlinegamesVI': {type:'lives', n:6}
+};
+function applyPromo(){
+  const inp = document.getElementById('promo-input');
+  const code = (inp.value || '').trim().toLowerCase();
+  if(!code) return;
+  const used = store.get('usedPromos', []);
+  if(used.includes(code)){ openModal('Промокод уже использован', '', '❌', 'OK', closeModal); return; }
+  const p = PROMOS[code];
+  if(!p){ openModal('Неверный промокод', '', '❌', 'OK', closeModal); return; }
+  used.push(code); store.set('usedPromos', used);
+  if(p.type === 'hints'){ hints += p.n; store.set('hints', hints); openModal('Промокод активирован!', '+' + p.n + ' подсказок', '🎁', 'OK', closeModal); }
+  if(p.type === 'coins'){ coins += p.n; store.set('coins', coins); updateCoinsUI(); openModal('Промокод активирован!', '+' + p.n + ' монет', '🎁', 'OK', closeModal); }
+  if(p.type === 'lives'){ lives += p.n; store.set('lives', lives); openModal('Промокод активирован!', '+' + p.n + ' жизней', '🎁', 'OK', closeModal); }
+  inp.value = '';
+}
+
+/* ===== НАСТРОЙКИ ===== */
+const settings = store.get('settings', {vol:100, music:true, dark:false, vibe:true, ads:false});
+function applySettings(){
+  document.body.classList.toggle('dark', settings.dark);
+  document.getElementById('tog-music').classList.toggle('on', settings.music);
+  document.getElementById('tog-dark').classList.toggle('on', settings.dark);
+  document.getElementById('tog-vibe').classList.toggle('on', settings.vibe);
+  document.getElementById('tog-ads').classList.toggle('on', settings.ads);
+  document.getElementById('vol-fill').style.width = settings.vol + '%';
+  document.getElementById('vol-thumb').style.left = settings.vol + '%';
+}
+function openSettings(){ applySettings(); showScreen('screen-settings'); }
+function setSlider(key, val){
+  settings[key] = parseInt(val); store.set('settings', settings);
+  document.getElementById(key + '-fill').style.width = val + '%';
+  document.getElementById(key + '-thumb').style.left = val + '%';
+}
+function toggleSetting(key, el){
+  settings[key] = !settings[key]; store.set('settings', settings);
+  el.classList.toggle('on', settings[key]);
+  if(key === 'dark') document.body.classList.toggle('dark', settings.dark);
+  if(key === 'vibe' && settings.vibe && navigator.vibrate) navigator.vibrate(10);
+}
+const LANGS = ['ru','tt','en'];
+const LNAMES = {ru:'Русский', tt:'Татарча', en:'English'};
+let currentLang = store.get('lang', 'ru');
+function cycleLang(){
+  const i = LANGS.indexOf(currentLang);
+  currentLang = LANGS[(i + 1) % LANGS.length];
+  store.set('lang', currentLang);
+  document.getElementById('lang-name').innerText = LNAMES[currentLang];
+}
+function openShop(){ updateCoinsUI(); showScreen('screen-shop'); }
+
+/* ===== ПРЕВЬЮ ===== */
+function hideFallback(img){
+  const fb = img.parentElement.querySelector('.fallback');
+  if(fb) fb.style.display = 'none';
+  img.style.display = 'block';
+}
+function showFallback(img){
+  img.style.display = 'none';
+  const fb = img.parentElement.querySelector('.fallback');
+  if(fb) fb.style.display = 'flex';
+}
+
+/* ===== ОБЩЕЕ ===== */
+let currentGame = '';
+let currentDiff = 2;
+const DIFF_MAX = {1:99, 2:100, 3:110};
+const DIFF_LABEL = {1:'ЛЁГКИЙ', 2:'СРЕДНИЙ', 3:'СЛОЖНЫЙ'};
+const GAME_POSTERS = {
+  miao:   {title:'PETDOKU', color:'#5a3e5c', img:'miao.png'},
+  block:  {title:'ЦВЕТОВЫЕ БЛОКИ', color:'#2d2843', img:'block.png'},
+  sum10:  {title:'СОВПАДЕНИЕ ЧИСЕЛ', color:'#00a8c6', img:'sum.png'},
+  sudoku: {title:'СУДОКУ', color:'#6c5ce7', img:'sudoku.png'}
+};
+
+function getCatSVG(){
+  return `<svg viewBox="0 0 100 100">
+    <path d="M25 36 L18 14 L42 26 Z" fill="#3a3a3a"/>
+    <path d="M75 36 L82 14 L58 26 Z" fill="#3a3a3a"/>
+    <path d="M27 34 L22 20 L38 28 Z" fill="#ffb6c1"/>
+    <path d="M73 34 L78 20 L62 28 Z" fill="#ffb6c1"/>
+    <ellipse cx="50" cy="56" rx="32" ry="28" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+    <path d="M18 50 Q50 38 82 50 Q50 62 18 50Z" fill="#3a3a3a"/>
+    <ellipse cx="50" cy="66" rx="15" ry="11" fill="#fff"/>
+    <circle cx="36" cy="54" r="5" fill="#2c3e50"/>
+    <circle cx="64" cy="54" r="5" fill="#2c3e50"/>
+    <circle cx="37.5" cy="52.5" r="1.6" fill="#fff"/>
+    <circle cx="65.5" cy="52.5" r="1.6" fill="#fff"/>
+    <path d="M50 62 L46 66 L54 66 Z" fill="#ff8fa3"/>
+    <path d="M50 66 Q46 72 42 68" stroke="#2c3e50" stroke-width="2" fill="none"/>
+    <path d="M50 66 Q54 72 58 68" stroke="#2c3e50" stroke-width="2" fill="none"/>
+    <line x1="20" y1="62" x2="6" y2="58" stroke="#2c3e50" stroke-width="2"/>
+    <line x1="20" y1="66" x2="6" y2="68" stroke="#2c3e50" stroke-width="2"/>
+    <line x1="80" y1="62" x2="94" y2="58" stroke="#2c3e50" stroke-width="2"/>
+    <line x1="80" y1="66" x2="94" y2="68" stroke="#2c3e50" stroke-width="2"/>
+  </svg>`;
+}
+
+function getEmojiSVG(m){
+  if(m === 'happy') return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f1c40f"/><circle cx="35" cy="40" r="6" fill="#2c3e50"/><circle cx="65" cy="40" r="6" fill="#2c3e50"/><path d="M32 64 Q50 80 68 64" stroke="#2c3e50" stroke-width="6" fill="none"/></svg>`;
+  if(m === 'cool') return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f1c40f"/><rect x="20" y="34" width="26" height="16" rx="6" fill="#2c3e50"/><rect x="54" y="34" width="26" height="16" rx="6" fill="#2c3e50"/><path d="M46 40 L54 40" stroke="#2c3e50" stroke-width="6"/><path d="M38 66 Q50 76 62 66" stroke="#2c3e50" stroke-width="6" fill="none"/></svg>`;
+  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f39c12"/><path d="M24 36 L46 44" stroke="#2c3e50" stroke-width="6"/><path d="M76 36 L54 44" stroke="#2c3e50" stroke-width="6"/><circle cx="36" cy="48" r="6" fill="#2c3e50"/><circle cx="64" cy="48" r="6" fill="#2c3e50"/><path d="M38 70 Q50 58 62 70" stroke="#2c3e50" stroke-width="6" fill="none"/></svg>`;
+}
+document.getElementById('preview-cat-big').innerHTML = getCatSVG();
+
+function catImg(idx){
+  const n = (typeof idx === 'number' && idx > 0) ? ((idx % 8) + 1) : 1;
+  return `<img src="cat${n}.png" onerror="this.onerror=null;this.outerHTML=window.__catFallback()" style="width:104%;height:104%;object-fit:contain;pointer-events:none">`;
+}
+window.__catFallback = function(){ return getCatSVG(); };
+document.getElementById('miao-cat-pill').innerHTML = `<img src="cat-head.png" onerror="this.onerror=null;this.parentElement.innerHTML=window.__catFallback();" style="width:100%;height:100%;object-fit:contain">`;
+
+function goToDifficulty(game){
+  currentGame = game;
+  showScreen('screen-difficulty');
+  const meta = GAME_POSTERS[game];
+  document.getElementById('diff-game-name').innerText = meta.title;
+  document.getElementById('rules-banner').style.backgroundImage = `url("${meta.img}")`;
+  document.getElementById('rules-banner').style.backgroundColor = meta.color;
+  const r = document.getElementById('diff-rules');
+  if(game === 'miao') r.innerText = 'Решите головоломку, разместив по одному питомцу в каждом столбце и каждой строке и по одному на каждый цвет.';
+  else if(game === 'block') r.innerText = 'Расположите блоки где угодно на сетке. Заполните линию — она исчезнет.';
+  else if(game === 'sum10') r.innerText = 'Соединяйте пары одинаковых чисел или сумма которых равна 10.';
+  else r.innerText = 'Заполните клетки цифрами 1–9 без повторений в строке, столбце и блоке 3×3.';
+  document.getElementById('diff-slider').value = 50;
+  handleSlider(50);
+}
+function updatePlayLevelSub(){
+  const lvlMap = {miao:mLevels, block:bLevels, sum10:sLevels, sudoku:suLevels};
+  const m = lvlMap[currentGame];
+  document.getElementById('play-lvl-sub').innerText = 'Уровень ' + (m ? m[currentDiff] : 1);
+}
+function handleSlider(val){
+  const thumb = document.getElementById('slider-thumb');
+  const fill = document.getElementById('slider-fill');
+  const emoji = document.getElementById('diff-emoji');
+  const title = document.getElementById('diff-title');
+  thumb.style.left = val + '%';
+  fill.style.width = val + '%';
+  if(val < 33){
+    currentDiff = 1; emoji.innerHTML = getEmojiSVG('happy');
+    title.innerText = 'ЛЁГКИЙ'; title.style.color = '#27ae60'; thumb.style.borderColor = '#27ae60';
+  } else if(val < 66){
+    currentDiff = 2; emoji.innerHTML = getEmojiSVG('cool');
+    title.innerText = 'СРЕДНИЙ'; title.style.color = '#f5a623'; thumb.style.borderColor = '#f5a623';
+  } else {
+    currentDiff = 3; emoji.innerHTML = getEmojiSVG('angry');
+    title.innerText = 'СЛОЖНЫЙ'; title.style.color = '#e74c3c'; thumb.style.borderColor = '#e74c3c';
+  }
+  updatePlayLevelSub();
+}
+
+/* ===== КАК ИГРАТЬ ===== */
+function openHowTo(){
+  const titleEl = document.getElementById('howto-title');
+  const textEl = document.getElementById('howto-text');
+  const imgEl = document.getElementById('howto-img');
+  titleEl.innerText = 'КАК ИГРАТЬ';
+  if(currentGame === 'miao'){
+    imgEl.innerHTML = `<div style="display:flex;gap:10px">${getCatSVG()}${getCatSVG()}</div>`;
+    textEl.innerText = 'Разместите по одному питомцу в каждом столбце, строке и цветовой зоне так, чтобы они не соприкасались.';
+  } else if(currentGame === 'block'){
+    imgEl.innerHTML = `<div style="display:flex;gap:6px"><div style="width:34px;height:34px;background:#feca57;border-radius:7px"></div><div style="width:34px;height:34px;background:#feca57;border-radius:7px"></div><div style="width:34px;height:34px;background:#a55eea;border-radius:7px"></div></div>`;
+    textEl.innerText = 'Расположите блоки где угодно на сетке. Если вы заполните линию вертикально или горизонтально, линия исчезнет.';
+  } else if(currentGame === 'sum10'){
+    imgEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px"><div style="width:34px;height:34px;background:#fff;border:1px solid #ccc;display:flex;justify-content:center;align-items:center;font-weight:900">9</div><div style="width:34px;height:34px;background:#3498db;color:#fff;display:flex;justify-content:center;align-items:center;font-weight:900;border-radius:5px">1</div><div style="width:34px;height:34px;background:#fff;border:1px solid #ccc;display:flex;justify-content:center;align-items:center;font-weight:900">2</div></div>`;
+    textEl.innerText = 'Соедините числа парами, чтобы убрать их с доски. Пара допустима, если это два одинаковых числа или их сумма равна 10.';
+  } else {
+    imgEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px"><div style="width:26px;height:26px;background:#fff;border:1px solid #ccc;display:flex;justify-content:center;align-items:center;font-weight:900;font-size:13px">5</div><div style="width:26px;height:26px;background:#fff;border:1px solid #ccc;display:flex;justify-content:center;align-items:center;font-weight:900;font-size:13px">3</div><div style="width:26px;height:26px;background:#fff;border:1px solid #ccc;display:flex;justify-content:center;align-items:center;font-weight:900;font-size:13px">4</div></div>`;
+    textEl.innerText = 'Заполните свободные клетки цифрами от 1 до 9 так, чтобы в каждой строке, столбце и блоке 3×3 не было повторений.';
+  }
+  document.getElementById('howto-modal').classList.add('show');
+}
+function closeHowTo(){ document.getElementById('howto-modal').classList.remove('show'); }
+
+/* ===== ПРОГРЕСС ===== */
+function saveProgressState(game, data){ store.set('state_' + game, data); }
+function clearProgressState(game){ store.del('state_' + game); }
+function hasProgressState(game){
+  const s = store.get('state_' + game, null);
+  return s && s.diff === currentDiff && s.active;
+}
+let resumeCallback = null;
+function askResume(contFn, restartFn){
+  document.getElementById('resume-modal').classList.add('show');
+  resumeCallback = (cont) => {
+    document.getElementById('resume-modal').classList.remove('show');
+    if(cont) contFn(); else restartFn();
+  };
+}
+function resumeChoice(cont){ if(resumeCallback) resumeCallback(cont); resumeCallback = null; }
+
+function startSelectedGame(){
+  const start = () => {
+    if(currentGame === 'miao'){ showScreen('screen-miao'); initMiao(); }
+    if(currentGame === 'sum10'){ showScreen('screen-sum10'); initSum10(); }
+    if(currentGame === 'block'){ showScreen('screen-block'); initBlock(); }
+    if(currentGame === 'sudoku'){ showScreen('screen-sudoku'); initSudoku(); }
+  };
+  const restart = () => { clearProgressState(currentGame); start(); };
+  if(hasProgressState(currentGame)){
+    askResume(() => { start(); restoreGameState(currentGame); }, restart);
+  } else start();
+}
+function restoreGameState(game){
+  const s = store.get('state_' + game, null);
+  if(!s || !s.active) return;
+  if(game === 'miao'){
+    mGrid = s.grid; mPlaced = s.placed; mLives = s.lives; mHistory = s.history || [];
+    ZONES = s.zones; M_SIZE = s.size; ZONE_COLORS = s.colors; renderMiao();
+  }
+  if(game === 'block'){
+    bGrid = s.grid; bScore = s.score; bPieces = s.pieces; bSize = s.size;
+    buildBlockBoard(); drawBlockPieces();
+    document.getElementById('block-score').innerText = bScore;
+  }
+  if(game === 'sum10'){
+    sGrid = s.grid; sScore = s.score; sMoves = s.moves; sSelected = null;
+    renderSum10();
+    document.getElementById('sum-score').innerText = sScore;
+    document.getElementById('sum-moves').innerText = sMoves;
+  }
+  if(game === 'sudoku'){
+    suGrid = s.grid; suFixed = s.fixed; suMistakes = s.mistakes; suSelected = null;
+    renderSudoku();
+    document.getElementById('su-mistakes').innerText = suMistakes;
+  }
+}
+function persistCurrentGame(){
+  if(!currentGame) return;
+  if(currentGame === 'miao' && mLives > 0){
+    saveProgressState('miao', {active:true, diff:currentDiff, grid:mGrid, placed:mPlaced, lives:mLives, history:mHistory, zones:ZONES, size:M_SIZE, colors:ZONE_COLORS});
+  }
+  if(currentGame === 'block' && bPieces.some(p => p)){
+    saveProgressState('block', {active:true, diff:currentDiff, grid:bGrid, score:bScore, pieces:bPieces, size:bSize});
+  }
+  if(currentGame === 'sum10'){
+    saveProgressState('sum10', {active:true, diff:currentDiff, grid:sGrid, score:sScore, moves:sMoves});
+  }
+  if(currentGame === 'sudoku'){
+    saveProgressState('sudoku', {active:true, diff:currentDiff, grid:suGrid, fixed:suFixed, mistakes:suMistakes});
+  }
+}
+function leaveGame(game){
+  persistCurrentGame();
+  showScreen('screen-menu');
+}
+document.addEventListener('visibilitychange', () => { if(document.hidden) persistCurrentGame(); });
+window.addEventListener('beforeunload', persistCurrentGame);
+
+/* ===== МЯУДОКИ: ГЕНЕРАЦИЯ ПО РЕШЕНИЮ ===== */
+let M_SIZE = 6, ZONE_COLORS = [], ZONES = [], mGrid = [], mHistory = [], mPlaced = 0, mLives = 3;
+let mLevels = store.get('mLevels', {1:1, 2:1, 3:1}), mLongTimer = null;
+
+function solveQueensByZones(zones, n){
+  const colUsed = Array(n).fill(false);
+  const zoneUsed = Array(n).fill(false);
+  const solution = Array(n).fill(-1);
+  function place(r){
+    if(r === n) return true;
+    for(let c = 0; c < n; c++){
+      if(colUsed[c]) continue;
+      if(r > 0 && Math.abs(solution[r - 1] - c) <= 1) continue;
+      const z = zones[r][c];
+      if(zoneUsed[z]) continue;
+      colUsed[c] = true; zoneUsed[z] = true; solution[r] = c;
+      if(place(r + 1)) return true;
+      colUsed[c] = false; zoneUsed[z] = false; solution[r] = -1;
+    }
+    return false;
+  }
+  return place(0) ? solution : null;
+}
+
+function makeZones(size){
+  let zones, solution, guard = 0;
+  do{
+    guard++;
+    zones = Array.from({length:size}, () => Array(size).fill(-1));
+    const seeds = [];
+    for(let i = 0; i < size; i++){
+      let r, c, t = 0;
+      do{ r = Math.floor(Math.random() * size); c = Math.floor(Math.random() * size); t++; }
+      while(zones[r][c] !== -1 && t < 50);
+      zones[r][c] = i; seeds.push([r, c]);
+    }
+    let filled = size, g = 0;
+    while(filled < size * size && g < 5000){
+      g++;
+      const idx = Math.floor(Math.random() * size);
+      const [sr, sc] = seeds[idx];
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      const d = dirs[Math.floor(Math.random() * 4)];
+      const nr = sr + d[0], nc = sc + d[1];
+      if(nr >= 0 && nr < size && nc >= 0 && nc < size && zones[nr][nc] === -1){
+        zones[nr][nc] = idx; seeds[idx] = [nr, nc]; filled++;
+      } else {
+        seeds[idx] = [Math.floor(Math.random() * size), Math.floor(Math.random() * size)];
+      }
+    }
+    for(let r = 0; r < size; r++) for(let c = 0; c < size; c++) if(zones[r][c] === -1) zones[r][c] = Math.floor(Math.random() * size);
+    solution = solveQueensByZones(zones, size);
+  } while(!solution && guard < 50);
+  return {zones, solution};
+}
+
+function initMiao(){
+  if(currentDiff === 1){ M_SIZE = 6; ZONE_COLORS = ['#f6e05e','#fc8181','#68d391','#4fd1c5','#63b3ed','#b794f4']; }
+  else if(currentDiff === 2){ M_SIZE = 7; ZONE_COLORS = ['#f6e05e','#fc8181','#68d391','#4fd1c5','#63b3ed','#b794f4','#f6ad55']; }
+  else { M_SIZE = 8; ZONE_COLORS = ['#f6e05e','#fc8181','#68d391','#4fd1c5','#63b3ed','#b794f4','#f6ad55','#ff6b81']; }
+  const res = makeZones(M_SIZE);
+  ZONES = res.zones;
+  mGrid = Array.from({length:M_SIZE}, () => Array(M_SIZE).fill(0));
+  mHistory = []; mPlaced = 0; mLives = 3;
+  clearProgressState('miao');
+  renderMiao();
+}
+function restartMiao(){ clearProgressState('miao'); initMiao(); }
+
+function renderMiao(){
+  const gridEl = document.getElementById('miao-grid');
+  gridEl.style.gridTemplateColumns = `repeat(${M_SIZE}, 1fr)`;
+  gridEl.innerHTML = '';
+  for(let r = 0; r < M_SIZE; r++){
+    for(let c = 0; c < M_SIZE; c++){
+      const cell = document.createElement('div');
+      cell.className = 'm-cell';
+      cell.style.backgroundColor = ZONE_COLORS[ZONES[r][c]];
+      if(mGrid[r][c] === 1){ cell.classList.add('cat'); cell.innerHTML = catImg(ZONES[r][c]); }
+      else if(mGrid[r][c] === 2) cell.classList.add('cross');
+      cell.onclick = () => clickMiao(r, c);
+      cell.oncontextmenu = (e) => { e.preventDefault(); tryPlaceCat(r, c); };
+      cell.addEventListener('touchstart', () => {
+        mLongTimer = setTimeout(() => { tryPlaceCat(r, c); mLongTimer = null; }, 450);
+      }, {passive:true});
+      cell.addEventListener('touchend', () => { clearTimeout(mLongTimer); mLongTimer = null; });
+      cell.addEventListener('touchmove', () => { clearTimeout(mLongTimer); mLongTimer = null; });
+      gridEl.appendChild(cell);
+    }
+  }
+  document.getElementById('miao-counter').innerText = `${mPlaced}/${M_SIZE}`;
+  document.getElementById('miao-lives').innerText = '❤️'.repeat(Math.max(0, mLives)) + '🖤'.repeat(Math.max(0, 3 - mLives));
+}
+function clickMiao(r, c){
+  if(mLives <= 0) return;
+  if(mGrid[r][c] === 1){ mGrid[r][c] = 0; mPlaced--; mHistory.push({r, c, old:1}); renderMiao(); return; }
+  const s = mGrid[r][c];
+  if(s === 0){ mGrid[r][c] = 2; mHistory.push({r, c, old:0}); }
+  else if(s === 2){ mGrid[r][c] = 0; mHistory.push({r, c, old:2}); }
+  renderMiao();
+  checkMiaoWin();
+}
+document.getElementById('miao-grid').addEventListener('dblclick', function(e){
+  if(e.target.classList.contains('m-cell')){
+    const i = Array.from(this.children).indexOf(e.target);
+    tryPlaceCat(Math.floor(i / M_SIZE), i % M_SIZE);
+  }
+});
+function tryPlaceCat(r, c){
+  if(mLives <= 0 || mGrid[r][c] === 1) return;
+  if(mGrid[r][c] === 2) mGrid[r][c] = 0;
+  if(isValidMiao(r, c)){
+    mGrid[r][c] = 1; mPlaced++; mHistory.push({r, c, old:0});
+  } else {
+    mLives = Math.max(0, mLives - 1);
+    const el = document.getElementById('miao-grid').children[r * M_SIZE + c];
+    if(el){ el.classList.add('wrong'); setTimeout(() => el.classList.remove('wrong'), 300); }
+    renderMiao();
+    if(mLives <= 0){ clearProgressState('miao'); checkMiaoGameOver(); }
+    return;
+  }
+  renderMiao();
+  checkMiaoWin();
+}
+function isValidMiao(r, c){
+  for(let i = 0; i < M_SIZE; i++){
+    if(mGrid[r][i] === 1 || mGrid[i][c] === 1) return false;
+  }
+  for(let dr = -1; dr <= 1; dr++){
+    for(let dc = -1; dc <= 1; dc++){
+      if(dr === 0 && dc === 0) continue;
+      const nr = r + dr, nc = c + dc;
+      if(nr >= 0 && nr < M_SIZE && nc >= 0 && nc < M_SIZE && mGrid[nr][nc] === 1) return false;
+    }
+  }
+  const z = ZONES[r][c];
+  for(let i = 0; i < M_SIZE; i++) for(let j = 0; j < M_SIZE; j++) if(ZONES[i][j] === z && mGrid[i][j] === 1) return false;
+  return true;
+}
+function undoMiao(){
+  if(!mHistory.length) return;
+  const l = mHistory.pop();
+  if(mGrid[l.r][l.c] === 1) mPlaced--;
+  mGrid[l.r][l.c] = l.old;
+  renderMiao();
+}
+function hintMiao(){
+  if(!useHint()) return;
+  for(let r = 0; r < M_SIZE; r++){
+    for(let c = 0; c < M_SIZE; c++){
+      if(mGrid[r][c] !== 1 && isValidMiao(r, c)){
+        const el = document.getElementById('miao-grid').children[r * M_SIZE + c];
+        el.style.boxShadow = 'inset 0 0 0 4px #fff';
+        setTimeout(() => el.style.boxShadow = '', 1200);
+        return;
+      }
+    }
+  }
+}
+function checkMiaoGameOver(){
+  if(mLives <= 0){
+    const canLife = lives > 0;
+    openModal('Игра окончена!', 'Закончились жизни.', '😢', 'ЗАНОВО', () => { closeModal(); initMiao(); }, canLife);
+    if(canLife) document.getElementById('modal-life-btn').innerText = '+1 ЖИЗНЬ (' + lives + ')';
+  }
+}
+function checkMiaoWin(){
+  if(mLives <= 0){ checkMiaoGameOver(); return; }
+  if(mPlaced === M_SIZE){
+    const maxLvl = DIFF_MAX[currentDiff];
+    const nextLevel = Math.min(maxLvl, mLevels[currentDiff] + 1);
+    mLevels[currentDiff] = nextLevel; store.set('mLevels', mLevels);
+    clearProgressState('miao'); rewardLevel();
+    openModal('Уровень пройден!', 'Уровень ' + nextLevel + '/' + maxLvl + ' (+1 🪙)', '🎉', 'OK', () => { closeModal(); initMiao(); });
+  }
+}
+function rewardLevel(){ addCoins(1); }
+
+/* ===== СОВПАДЕНИЕ ЧИСЕЛ ===== */
+const S_COLS = 9;
+let sGrid = [], sSelected = null, sScore = 0, sMoves = 0, sAddCount = 0;
+let sLevels = store.get('sLevels', {1:1, 2:1, 3:1});
+
+function initSum10(){
+  const level = sLevels[currentDiff];
+  const rows = Math.min(12, (currentDiff === 1 ? 4 : currentDiff === 2 ? 5 : 6) + Math.floor(level / (currentDiff === 3 ? 5 : 10)));
+  sGrid = Array.from({length:rows}, () => Array.from({length:S_COLS}, () => Math.floor(Math.random() * 9) + 1));
+  sSelected = null; sScore = 0; sMoves = 0; sAddCount = 0;
+  clearProgressState('sum10');
+  document.getElementById('sum-level').innerText = 'Уровень ' + level + '/' + DIFF_MAX[currentDiff];
+  document.getElementById('sum-diff').innerText = DIFF_LABEL[currentDiff];
+  document.getElementById('sum-score').innerText = sScore;
+  document.getElementById('sum-moves').innerText = sMoves;
+  document.getElementById('sum-add-btn').innerText = 'ДОБАВИТЬ (3)';
+  document.getElementById('sum-add-btn').classList.remove('disabled');
+  renderSum10();
+}
+function restartSum10(){ clearProgressState('sum10'); initSum10(); }
+function renderSum10(){
+  const gridEl = document.getElementById('sum10-grid');
+  gridEl.innerHTML = '';
+  sGrid.forEach((row, r) => row.forEach((val, c) => {
+    const cell = document.createElement('div');
+    cell.className = 's10-cell ' + (val === 0 ? 'empty' : '');
+    if(sSelected && sSelected.r === r && sSelected.c === c) cell.classList.add('selected');
+    cell.innerText = val === 0 ? '' : val;
+    if(val !== 0) cell.onclick = () => clickSum10(r, c);
+    gridEl.appendChild(cell);
+  }));
+}
+function canConnect(r1, c1, r2, c2){
+  if(r1 === r2){
+    const minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+    let ok = true; for(let i = minC + 1; i < maxC; i++) if(sGrid[r1][i] !== 0) ok = false;
+    if(ok) return true;
+  }
+  if(c1 === c2){
+    const minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+    let ok = true; for(let i = minR + 1; i < maxR; i++) if(sGrid[i][c1] !== 0) ok = false;
+    if(ok) return true;
+  }
+  {
+    const minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+    let okRow = true; for(let i = minC + 1; i < maxC; i++) if(sGrid[r1][i] !== 0) okRow = false;
+    const minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+    let okCol = true; for(let i = minR + 1; i < maxR; i++) if(sGrid[i][c2] !== 0) okCol = false;
+    if(okRow && okCol) return true;
+  }
+  {
+    const minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+    let okCol = true; for(let i = minR + 1; i < maxR; i++) if(sGrid[i][c1] !== 0) okCol = false;
+    const minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+    let okRow = true; for(let i = minC + 1; i < maxC; i++) if(sGrid[r2][i] !== 0) okRow = false;
+    if(okCol && okRow) return true;
+  }
+  return false;
+}
+function clickSum10(r, c){
+  if(!sSelected){ sSelected = {r, c}; renderSum10(); return; }
+  const p = sSelected;
+  if(p.r === r && p.c === c){ sSelected = null; renderSum10(); return; }
+  const v1 = sGrid[p.r][p.c], v2 = sGrid[r][c];
+  if((v1 === v2 || v1 + v2 === 10) && canConnect(p.r, p.c, r, c)){
+    sGrid[p.r][p.c] = 0; sGrid[r][c] = 0; sScore += 10; sMoves++;
+    document.getElementById('sum-score').innerText = sScore;
+    document.getElementById('sum-moves').innerText = sMoves;
+    sSelected = null; renderSum10(); checkSumWin(); return;
+  }
+  sSelected = null; renderSum10();
+}
+function addRowsSum10(){
+  if(sAddCount >= 3) return;
+  for(let i = 0; i < 3; i++) sGrid.push(Array.from({length:S_COLS}, () => Math.floor(Math.random() * 9) + 1));
+  sAddCount++;
+  document.getElementById('sum-add-btn').innerText = `ДОБАВИТЬ (${3 - sAddCount})`;
+  if(sAddCount >= 3) document.getElementById('sum-add-btn').classList.add('disabled');
+  renderSum10();
+}
+function hintSum10(){
+  if(!useHint()) return;
+  for(let r = 0; r < sGrid.length; r++){
+    for(let c = 0; c < S_COLS; c++){
+      if(sGrid[r][c] === 0) continue;
+      for(let r2 = 0; r2 < sGrid.length; r2++){
+        for(let c2 = 0; c2 < S_COLS; c2++){
+          if(r2 === r && c2 === c) continue;
+          if(sGrid[r2][c2] === 0) continue;
+          const v1 = sGrid[r][c], v2 = sGrid[r2][c2];
+          if((v1 === v2 || v1 + v2 === 10) && canConnect(r, c, r2, c2)){
+            const cells = document.getElementById('sum10-grid').children;
+            const e1 = cells[r * S_COLS + c], e2 = cells[r2 * S_COLS + c2];
+            e1.classList.add('hint'); e2.classList.add('hint');
+            setTimeout(() => { e1.classList.remove('hint'); e2.classList.remove('hint'); }, 1200);
+            return;
+          }
+        }
+      }
+    }
+  }
+}
+function checkSumWin(){
+  if(sGrid.every(row => row.every(v => v === 0))){
+    const maxLvl = DIFF_MAX[currentDiff], nextLevel = Math.min(maxLvl, sLevels[currentDiff] + 1);
+    sLevels[currentDiff] = nextLevel; store.set('sLevels', sLevels);
+    clearProgressState('sum10'); rewardLevel();
+    openModal('Поле очищено!', 'Уровень ' + nextLevel + '/' + maxLvl + ' (+1 🪙)', '🎉', 'OK', () => { closeModal(); initSum10(); });
+  }
+}
+
+/* ===== БЛОК БАСТ ===== */
+const B_COLORS = ['#00d2d3','#a55eea','#3867d6','#feca57','#ff6b6b','#1dd1a1'];
+const B_SHAPES = [
+  [[1,1],[1,1]],[[1,1,1],[1,1,1],[1,1,1]],[[1,1,1,1,1]],[[1,0],[1,1]],[[0,1],[1,1]],
+  [[1,1,1],[0,1,0]],[[1,1,0],[0,1,1]],[[1,1,1]],[[1],[1],[1]],[[1,1],[1,1],[1,1]],
+  [[1,1,1],[1,1,1]],[[1,1,1,1]],[[1],[1],[1],[1]],[[1,0],[1,0],[1,1]],[[0,1],[0,1],[1,1]],
+  [[1,1],[1,0],[1,0]],[[1,1],[0,1],[0,1]],[[1,1,1,1],[0,1,1,0]]
+];
+let bSize = 8, bGrid = [], bScore = 0, bPieces = [], bHistory = [], bShuffleLeft = 1, bHintLeft = 1;
+let bDragIndex = -1, bGhost = null, bHighlight = [], bBoardCells = [];
+let bLevels = store.get('bLevels', {1:1, 2:1, 3:1});
+let bDragX = 0, bDragY = 0, bRaf = null, bPendingX = 0, bPendingY = 0;
+
+function initBlock(){
+  bSize = currentDiff === 1 ? 6 : currentDiff === 2 ? 8 : 9;
+  bGrid = Array.from({length:bSize}, () => Array(bSize).fill(null));
+  bScore = 0; bHistory = []; bShuffleLeft = 1; bHintLeft = 1; bDragIndex = -1;
+  if(bGhost){ bGhost.remove(); bGhost = null; }
+  if(bRaf){ cancelAnimationFrame(bRaf); bRaf = null; }
+  bHighlight = []; bPieces = makeBPieces(); bBoardCells = [];
+  clearProgressState('block');
+  document.getElementById('block-score').innerText = bScore;
+  document.getElementById('block-level').innerText = DIFF_LABEL[currentDiff];
+  document.getElementById('block-shuffle-badge').innerText = bShuffleLeft;
+  document.getElementById('block-hint-badge').innerText = bHintLeft;
+  buildBlockBoard(); drawBlockPieces(); updateBlockButtons();
+}
+function restartBlock(){ clearProgressState('block'); initBlock(); }
+function buildBlockBoard(){
+  const board = document.getElementById('block-board');
+  board.style.gridTemplateColumns = `repeat(${bSize}, 1fr)`;
+  board.innerHTML = ''; bBoardCells = [];
+  for(let r = 0; r < bSize; r++){
+    bBoardCells.push([]);
+    for(let c = 0; c < bSize; c++){
+      const cell = document.createElement('div');
+      cell.className = 'b-cell'; cell.dataset.r = r; cell.dataset.c = c;
+      board.appendChild(cell); bBoardCells[r].push(cell);
+    }
+  }
+  paintBlockBoard();
+}
+function paintBlockBoard(){
+  for(let r = 0; r < bSize; r++){
+    for(let c = 0; c < bSize; c++){
+      const cell = bBoardCells[r][c];
+      cell.style.transform = ''; cell.style.opacity = '';
+      if(bGrid[r][c]){ cell.classList.add('filled'); cell.style.backgroundColor = bGrid[r][c]; }
+      else { cell.classList.remove('filled'); cell.style.backgroundColor = ''; }
+    }
+  }
+}
+function makeBPieces(){
+  const arr = [];
+  for(let i = 0; i < 3; i++) arr.push({shape:B_SHAPES[Math.floor(Math.random() * B_SHAPES.length)], color:B_COLORS[Math.floor(Math.random() * B_COLORS.length)]});
+  return arr;
+}
+function drawBlockPieces(){
+  const row = document.getElementById('block-pieces');
+  row.innerHTML = '';
+  for(let idx = 0; idx < bPieces.length; idx++){
+    const piece = bPieces[idx]; if(!piece) continue;
+    const wrapper = document.createElement('div'); wrapper.className = 'piece-wrapper';
+    const pieceEl = document.createElement('div'); pieceEl.className = 'piece';
+    const rows = piece.shape.length, cols = piece.shape[0].length;
+    const cs = bSize === 6 ? 24 : bSize === 8 ? 20 : 16;
+    pieceEl.style.gridTemplateColumns = `repeat(${cols}, ${cs}px)`;
+    pieceEl.style.gridTemplateRows = `repeat(${rows}, ${cs}px)`;
+    for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+      if(piece.shape[r][c]){
+        const cell = document.createElement('div');
+        cell.className = 'p-cell';
+        cell.style.width = cs + 'px'; cell.style.height = cs + 'px';
+        cell.style.backgroundColor = piece.color;
+        cell.style.gridArea = `${r + 1} / ${c + 1}`;
+        pieceEl.appendChild(cell);
+      }
+    }
+    wrapper.appendChild(pieceEl);
+    wrapper.addEventListener('pointerdown', (function(i, w, el){ return function(e){ startBlockDrag(e, i, w, el); }; })(idx, wrapper, pieceEl));
+    row.appendChild(wrapper);
+  }
+}
+function startBlockDrag(e, idx, wrapper, pieceEl){
+  e.preventDefault(); if(bDragIndex !== -1) return;
+  bDragIndex = idx; wrapper.style.opacity = '0.15';
+  const piece = bPieces[idx];
+  const rect = pieceEl.getBoundingClientRect();
+  const cellW = rect.width / piece.shape[0].length, cellH = rect.height / piece.shape.length;
+  bDragX = (e.clientX - rect.left) / cellW; bDragY = (e.clientY - rect.top) / cellH;
+  bGhost = document.createElement('div');
+  bGhost.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:9999;display:grid;gap:0;will-change:transform;';
+  const rows = piece.shape.length, cols = piece.shape[0].length;
+  bGhost.style.gridTemplateColumns = `repeat(${cols}, ${cellW}px)`;
+  bGhost.style.gridTemplateRows = `repeat(${rows}, ${cellH}px)`;
+  bGhost.style.width = (cellW * cols) + 'px';
+  bGhost.style.height = (cellH * rows) + 'px';
+  for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+    if(piece.shape[r][c]){
+      const cell = document.createElement('div');
+      cell.style.cssText = `background:${piece.color};border-radius:8px;box-shadow:inset 0 -7px 0 rgba(0,0,0,.28),inset 0 6px 0 rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.25);border:1px solid rgba(0,0,0,.12);grid-area:${r + 1}/${c + 1};`;
+      bGhost.appendChild(cell);
+    }
+  }
+  bGhost._cellW = cellW; bGhost._cellH = cellH;
+  document.body.appendChild(bGhost);
+  moveGhostTransform(e.clientX, e.clientY);
+  updateBlockHighlight(e.clientX, e.clientY);
+  document.addEventListener('pointermove', moveBlockGhost, {passive:false});
+  document.addEventListener('pointerup', dropBlockPiece);
+}
+function moveGhostTransform(x, y){
+  if(!bGhost) return;
+  bGhost.style.transform = `translate3d(${x - bDragX * bGhost._cellW}px, ${y - bDragY * bGhost._cellH}px, 0)`;
+}
+function moveBlockGhost(e){
+  if(!bGhost) return; if(e.cancelable) e.preventDefault();
+  bPendingX = e.clientX; bPendingY = e.clientY;
+  if(bRaf) return;
+  bRaf = requestAnimationFrame(() => { bRaf = null; moveGhostTransform(bPendingX, bPendingY); updateBlockHighlight(bPendingX, bPendingY); });
+}
+function getBaseBlockCell(x, y){
+  const els = document.elementsFromPoint(x, y); let t = null;
+  for(let i = 0; i < els.length; i++) if(els[i].classList.contains('b-cell')){ t = els[i]; break; }
+  if(!t) return null;
+  return { baseR: parseInt(t.dataset.r) - Math.floor(bDragY), baseC: parseInt(t.dataset.c) - Math.floor(bDragX) };
+}
+function updateBlockHighlight(x, y){
+  clearBlockHighlight(); if(bDragIndex === -1) return;
+  const piece = bPieces[bDragIndex]; if(!piece) return;
+  const pos = getBaseBlockCell(x, y); if(!pos) return;
+  const { baseR, baseC } = pos, rows = piece.shape.length, cols = piece.shape[0].length;
+  let can = true;
+  for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+    if(!piece.shape[r][c]) continue;
+    const gr = baseR + r, gc = baseC + c;
+    if(gr < 0 || gr >= bSize || gc < 0 || gc >= bSize || bGrid[gr][gc] !== null) can = false;
+  }
+  for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+    if(!piece.shape[r][c]) continue;
+    const gr = baseR + r, gc = baseC + c;
+    if(gr >= 0 && gr < bSize && gc >= 0 && gc < bSize){
+      const cell = bBoardCells[gr][gc];
+      cell.classList.add(can ? 'highlight-ok' : 'highlight-bad');
+      bHighlight.push(cell);
+    }
+  }
+}
+function clearBlockHighlight(){
+  for(let i = 0; i < bHighlight.length; i++) bHighlight[i].classList.remove('highlight-ok','highlight-bad');
+  bHighlight = [];
+}
+function dropBlockPiece(e){
+  document.removeEventListener('pointermove', moveBlockGhost);
+  document.removeEventListener('pointerup', dropBlockPiece);
+  if(bRaf){ cancelAnimationFrame(bRaf); bRaf = null; }
+  if(bGhost){ bGhost.remove(); bGhost = null; }
+  clearBlockHighlight(); if(bDragIndex === -1) return;
+  const piece = bPieces[bDragIndex], pos = getBaseBlockCell(e.clientX, e.clientY);
+  if(pos){
+    const { baseR, baseC } = pos, rows = piece.shape.length, cols = piece.shape[0].length;
+    let can = true;
+    for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+      if(!piece.shape[r][c]) continue;
+      const gr = baseR + r, gc = baseC + c;
+      if(gr < 0 || gr >= bSize || gc < 0 || gc >= bSize || bGrid[gr][gc] !== null) can = false;
+    }
+    if(can){
+      const snap = bGrid.map(row => row.slice());
+      bHistory.push({grid:snap, idx:bDragIndex, piece:piece});
+      for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++) if(piece.shape[r][c]) bGrid[baseR + r][baseC + c] = piece.color;
+      bPieces[bDragIndex] = null; bDragIndex = -1; bScore += 10;
+      document.getElementById('block-score').innerText = bScore;
+      paintBlockBoard(); checkBlockLines(); drawBlockPieces(); updateBlockButtons(); return;
+    }
+  }
+  bDragIndex = -1; drawBlockPieces();
+}
+function checkBlockLines(){
+  const toClear = [], clearedRows = new Set(), clearedCols = new Set();
+  for(let r = 0; r < bSize; r++){ let full = true; for(let c = 0; c < bSize; c++) if(bGrid[r][c] === null) full = false; if(full){ clearedRows.add(r); for(let c = 0; c < bSize; c++) toClear.push([r, c]); } }
+  for(let c = 0; c < bSize; c++){ let full = true; for(let r = 0; r < bSize; r++) if(bGrid[r][c] === null) full = false; if(full){ clearedCols.add(c); for(let r = 0; r < bSize; r++) toClear.push([r, c]); } }
+  if(toClear.length === 0){
+    if(bPieces.every(p => p === null)){ bPieces = makeBPieces(); const lvl = Math.min(DIFF_MAX[currentDiff], bLevels[currentDiff] + 1); bLevels[currentDiff] = lvl; store.set('bLevels', bLevels); clearProgressState('block'); rewardLevel(); drawBlockPieces(); }
+    setTimeout(checkBlockGameOver, 200); return;
+  }
+  for(let i = 0; i < toClear.length; i++){ const r = toClear[i][0], c = toClear[i][1]; const cell = bBoardCells[r][c]; cell.style.transform = 'scale(1.25)'; cell.style.opacity = '0'; cell.style.transition = 'all .16s'; }
+  setTimeout(() => {
+    for(let i = 0; i < toClear.length; i++){ const r = toClear[i][0], c = toClear[i][1]; bGrid[r][c] = null; }
+    paintBlockBoard(); bScore += (clearedRows.size + clearedCols.size) * 60; document.getElementById('block-score').innerText = bScore;
+    if(bPieces.every(p => p === null)){ bPieces = makeBPieces(); const lvl = Math.min(DIFF_MAX[currentDiff], bLevels[currentDiff] + 1); bLevels[currentDiff] = lvl; store.set('bLevels', bLevels); clearProgressState('block'); rewardLevel(); }
+    drawBlockPieces(); updateBlockButtons(); checkBlockGameOver();
+  }, 160);
+}
+function checkBlockGameOver(){
+  let hasMove = false;
+  for(let i = 0; i < bPieces.length && !hasMove; i++){
+    const piece = bPieces[i]; if(!piece) continue;
+    const rows = piece.shape.length, cols = piece.shape[0].length;
+    for(let r = 0; r <= bSize - rows && !hasMove; r++) for(let c = 0; c <= bSize - cols && !hasMove; c++){
+      let can = true;
+      for(let pr = 0; pr < rows && can; pr++) for(let pc = 0; pc < cols; pc++) if(piece.shape[pr][pc] && bGrid[r + pr][c + pc] !== null){ can = false; break; }
+      if(can) hasMove = true;
+    }
+  }
+  if(!hasMove){
+    clearProgressState('block');
+    const canLife = lives > 0;
+    openModal('Игра окончена!', 'Ваш счёт: ' + bScore, '😢', 'ЗАНОВО', () => { closeModal(); initBlock(); }, canLife);
+    if(canLife) document.getElementById('modal-life-btn').innerText = '+1 ЖИЗНЬ (' + lives + ')';
+  }
+}
+function undoBlock(){
+  if(!bHistory.length) return;
+  const last = bHistory.pop();
+  bGrid = last.grid; bPieces[last.idx] = last.piece;
+  bScore = Math.max(0, bScore - 10);
+  document.getElementById('block-score').innerText = bScore;
+  paintBlockBoard(); drawBlockPieces(); updateBlockButtons();
+}
+function shufflePieces(){
+  if(bShuffleLeft <= 0) return;
+  bShuffleLeft--;
+  document.getElementById('block-shuffle-badge').innerText = bShuffleLeft;
+  bPieces = makeBPieces(); drawBlockPieces(); updateBlockButtons();
+}
+function showBlockHint(){
+  if(bHintLeft <= 0 || !useHint()) return;
+  bHintLeft--;
+  document.getElementById('block-hint-badge').innerText = bHintLeft;
+  let found = false;
+  for(let i = 0; i < bPieces.length && !found; i++){
+    const piece = bPieces[i]; if(!piece) continue;
+    const rows = piece.shape.length, cols = piece.shape[0].length;
+    for(let r = 0; r <= bSize - rows && !found; r++) for(let c = 0; c <= bSize - cols; c++){
+      let can = true;
+      for(let pr = 0; pr < rows && can; pr++) for(let pc = 0; pc < cols; pc++) if(piece.shape[pr][pc] && bGrid[r + pr][c + pc] !== null){ can = false; break; }
+      if(can){
+        for(let pr = 0; pr < rows; pr++) for(let pc = 0; pc < cols; pc++) if(piece.shape[pr][pc]){ const cell = bBoardCells[r + pr][c + pc]; cell.classList.add('highlight-ok'); bHighlight.push(cell); }
+        setTimeout(clearBlockHighlight, 1500); found = true; break;
+      }
+    }
+  }
+  updateBlockButtons();
+}
+function updateBlockButtons(){
+  document.getElementById('block-undo').classList.toggle('disabled', bHistory.length === 0);
+  document.getElementById('block-shuffle').classList.toggle('disabled', bShuffleLeft <= 0);
+  document.getElementById('block-hint').classList.toggle('disabled', bHintLeft <= 0);
+}
+document.getElementById('block-undo').onclick = undoBlock;
+document.getElementById('block-shuffle').onclick = shufflePieces;
+document.getElementById('block-hint').onclick = showBlockHint;
+
+/* ===== СУДОКУ ===== */
+const SU_BASE = [
+  [5,3,4,6,7,8,9,1,2],[6,7,2,1,9,5,3,4,8],[1,9,8,3,4,2,5,6,7],
+  [8,5,9,7,6,1,4,2,3],[4,2,6,8,5,3,7,9,1],[7,1,3,9,2,4,8,5,6],
+  [9,6,1,5,3,7,2,8,4],[2,8,7,4,1,9,6,3,5],[3,4,5,2,8,6,1,7,9]
+];
+let suGrid = [], suFixed = [], suSelected = null, suMistakes = 0;
+let suLevels = store.get('suLevels', {1:1, 2:1, 3:1});
+
+function initSudoku(){
+  suGrid = JSON.parse(JSON.stringify(SU_BASE));
+  suFixed = Array.from({length:9}, () => Array(9).fill(false));
+  const level = suLevels[currentDiff];
+  const empty = Math.min(70, (currentDiff === 1 ? 35 : currentDiff === 2 ? 45 : 55) + Math.floor(level / (currentDiff === 3 ? 5 : 10)));
+  let removed = 0;
+  while(removed < empty){ const r = Math.floor(Math.random() * 9), c = Math.floor(Math.random() * 9); if(suGrid[r][c] !== 0){ suGrid[r][c] = 0; removed++; } }
+  for(let r = 0; r < 9; r++) for(let c = 0; c < 9; c++) if(suGrid[r][c] !== 0) suFixed[r][c] = true;
+  suSelected = null; suMistakes = 0;
+  clearProgressState('sudoku');
+  document.getElementById('su-level').innerText = 'Уровень ' + level + '/' + DIFF_MAX[currentDiff];
+  document.getElementById('su-diff').innerText = DIFF_LABEL[currentDiff];
+  document.getElementById('su-mistakes').innerText = suMistakes;
+  renderSudoku(); renderSudokuControls();
+}
+function restartSudoku(){ clearProgressState('sudoku'); initSudoku(); }
+function renderSudoku(){
+  const gridEl = document.getElementById('sudoku-grid');
+  gridEl.innerHTML = '';
+  for(let r = 0; r < 9; r++) for(let c = 0; c < 9; c++){
+    const cell = document.createElement('div');
+    cell.className = 'su-cell'; cell.dataset.r = r; cell.dataset.c = c;
+    if(suFixed[r][c]) cell.classList.add('fixed');
+    if(suSelected && suSelected.r === r && suSelected.c === c) cell.classList.add('selected');
+    if(suGrid[r][c] !== 0) cell.innerText = suGrid[r][c];
+    cell.onclick = () => { if(!suFixed[r][c]){ suSelected = {r, c}; renderSudoku(); } };
+    gridEl.appendChild(cell);
+  }
+}
+function renderSudokuControls(){
+  const controlsEl = document.getElementById('sudoku-controls');
+  controlsEl.innerHTML = '';
+  for(let i = 1; i <= 9; i++){
+    const btn = document.createElement('button');
+    btn.className = 'num-btn'; btn.innerText = i; btn.onclick = () => inputSudoku(i);
+    controlsEl.appendChild(btn);
+  }
+  const erase = document.createElement('button');
+  erase.className = 'num-btn erase'; erase.innerText = '✕'; erase.onclick = () => inputSudoku(0);
+  controlsEl.appendChild(erase);
+}
+function inputSudoku(v){
+  if(!suSelected) return;
+  const { r, c } = suSelected;
+  if(suFixed[r][c]) return;
+  if(v === 0){ suGrid[r][c] = 0; renderSudoku(); return; }
+  suGrid[r][c] = v;
+  if(!isValidSudoku(r, c, v)){
+    suGrid[r][c] = 0; suMistakes++;
+    document.getElementById('su-mistakes').innerText = suMistakes;
+    const cell = document.querySelector(`.su-cell[data-r="${r}"][data-c="${c}"]`);
+    if(cell){ cell.classList.add('error'); setTimeout(() => cell.classList.remove('error'), 500); }
+    if(suMistakes >= 3){
+      clearProgressState('sudoku');
+      const canLife = lives > 0;
+      openModal('Слишком много ошибок!', 'Попробуйте заново.', '😵', 'ЗАНОВО', () => { closeModal(); initSudoku(); }, canLife);
+      if(canLife) document.getElementById('modal-life-btn').innerText = '+1 ЖИЗНЬ (' + lives + ')';
+    }
+    renderSudoku(); return;
+  }
+  renderSudoku(); checkSudokuWin();
+}
+function isValidSudoku(r, c, v){
+  for(let i = 0; i < 9; i++) if(suGrid[r][i] === v && i !== c) return false;
+  for(let i = 0; i < 9; i++) if(suGrid[i][c] === v && i !== r) return false;
+  const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+  for(let i = br; i < br + 3; i++) for(let j = bc; j < bc + 3; j++) if(suGrid[i][j] === v && !(i === r && j === c)) return false;
+  return true;
+}
+function checkSudokuWin(){
+  for(let r = 0; r < 9; r++) for(let c = 0; c < 9; c++) if(suGrid[r][c] === 0) return;
+  let solved = true;
+  for(let i = 0; i < 9; i++){
+    const row = new Set(), col = new Set();
+    for(let j = 0; j < 9; j++){ row.add(suGrid[i][j]); col.add(suGrid[j][i]); }
+    if(row.size !== 9 || col.size !== 9) solved = false;
+  }
+  if(solved){
+    const maxLvl = DIFF_MAX[currentDiff], nextLevel = Math.min(maxLvl, suLevels[currentDiff] + 1);
+    suLevels[currentDiff] = nextLevel; store.set('suLevels', suLevels);
+    clearProgressState('sudoku'); rewardLevel();
+    openModal('Судоку решено!', 'Уровень ' + nextLevel + '/' + maxLvl + ' (+1 🪙)', '🎉', 'OK', () => { closeModal(); initSudoku(); });
+  }
+}
+
+/* ===== СТАРТ ===== */
+applySettings();
+updateCoinsUI();
+document.getElementById('lang-name').innerText = LNAMES[currentLang] || 'Русский';
+</script>
+</body>
+</html>
