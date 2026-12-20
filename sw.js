@@ -1,4 +1,4 @@
-const CACHE_NAME = 'offline-games-v6';
+const CACHE_NAME = 'offline-games-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,10 @@ const ASSETS = [
   './sum.png',
   './sudoku.png',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.PNG
+  './cat-head.png',
+'./cat1.png','./cat2.png','./cat3.png','./cat4.png',
+'./cat5.png','./cat6.png','./cat7.png','./cat8.png'
 ];
 
 self.addEventListener('install', e => {
