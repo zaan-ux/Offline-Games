@@ -22,7 +22,7 @@ body.dark .screen{background:#181c26}
 body.dark .menu-top{background:#232a38;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 body.dark .game-card{background:#232a38;box-shadow:0 12px 28px rgba(0,0,0,.35)}
 body.dark .stat-bubble{background:#232a38;color:#e8eef5;box-shadow:0 6px 14px rgba(0,0,0,.3)}
-body.dark .back-btn,body.dark .diff-back-btn{background:#2b3346;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+body.dark .back-btn,body.dark .diff-back-btn,body.dark .block-btn{background:#2b3346;box-shadow:0 6px 14px rgba(0,0,0,.4)}
 body.dark .win-card{background:linear-gradient(180deg,#2b3346,#232a38);color:#e8eef5}
 body.dark .win-card p{color:#a9b4c2}
 body.dark .su-cell{background:#2b3346;color:#e8eef5}
@@ -61,9 +61,10 @@ body.dark .miao-pill{background:#232a38}
 .stat-mini.hearts{background:linear-gradient(180deg,#ffe7ea,#ffd0d5);color:#e74c3c}
 .stat-mini.hints{background:linear-gradient(180deg,#fff9d6,#ffefb0);color:#b8860b}
 .shop-btn{background:linear-gradient(180deg,#ffd27a,#f5a623);color:#fff;padding:10px 14px;border-radius:16px;font-size:11px;font-weight:900;border:none;cursor:pointer;box-shadow:0 5px 0 #c97f0d}
+.shop-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c97f0d}
 .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;padding:18px}
 .game-card{background:#fff;border-radius:26px;padding:12px;display:flex;flex-direction:column;position:relative;overflow:hidden;height:220px;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.12);transition:transform .16s ease,box-shadow .16s ease}
-.game-card:active{transform:scale(.95) translateY(2px)}
+.game-card:active{transform:scale(.95) translateY(2px);box-shadow:0 6px 16px rgba(0,0,0,.14)}
 .card-title{font-size:16px;font-weight:900;text-transform:uppercase;margin-bottom:8px}
 .preview-box{width:100%;flex:1;border-radius:18px;position:relative;overflow:hidden;display:flex;justify-content:center;align-items:center}
 .preview-box img{width:100%;height:100%;object-fit:cover;display:block}
@@ -110,7 +111,7 @@ input[type=range].diff-range{position:absolute;top:0;left:0;width:100%;height:10
 .howto-arrow:disabled{opacity:.3}
 .howto-ok{flex:1;padding:14px;border-radius:16px;border:none;font-size:18px;font-weight:900;color:#fff;background:#8e44ad;box-shadow:0 5px 0 #6c3483;cursor:pointer;text-transform:uppercase}
 
-/* НАСТРОЙКИ */
+/* НАСТРОЙКИ / ПОЛИТИКА */
 #screen-settings,#screen-privacy{background:#fdf5e6;padding:0}
 .settings-header{width:100%;display:flex;align-items:center;gap:12px;padding:18px 16px;background:#fff;border-bottom:3px solid #d9a97c;position:sticky;top:0;z-index:5}
 .settings-back{width:44px;height:44px;border-radius:50%;border:none;background:transparent;display:flex;justify-content:center;align-items:center;cursor:pointer}
@@ -214,7 +215,7 @@ input[type=range].diff-range{position:absolute;top:0;left:0;width:100%;height:10
 .win-card .btn-main{width:100%;padding:16px;border-radius:18px;border:none;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ffc25c,#f5a623);box-shadow:0 7px 0 #c97f0d;cursor:pointer;margin-top:12px}
 .win-card .btn-life{width:100%;padding:16px;border-radius:18px;border:none;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(180deg,#5be584,#27ae60);box-shadow:0 7px 0 #1e8449;cursor:pointer;margin-top:12px;display:none}
 
-/* GAME OVER */
+/* ЭКРАН GAME OVER */
 #gameover-modal{display:none;position:fixed;inset:0;background:rgba(20,18,28,.88);z-index:3500;justify-content:center;align-items:center;flex-direction:column;padding:20px}
 #gameover-modal.show{display:flex}
 .go-card{width:100%;max-width:420px;text-align:center;color:#fff}
@@ -232,7 +233,7 @@ input[type=range].diff-range{position:absolute;top:0;left:0;width:100%;height:10
 .go-home{width:72px;height:64px;border-radius:20px;border:none;background:linear-gradient(180deg,#ff7a7a,#e74c3c);color:#fff;font-size:28px;cursor:pointer;box-shadow:0 6px 0 #c0392b}
 .go-again{flex:1;height:64px;border-radius:20px;border:none;background:linear-gradient(180deg,#5be584,#27ae60);color:#fff;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #1e8449;text-transform:uppercase}
 
-/* ОТЛИЧНО */
+/* "ОТЛИЧНО!" */
 #great-overlay{display:none;position:fixed;inset:0;background:rgba(30,20,40,.55);z-index:3200;justify-content:center;align-items:center;pointer-events:none}
 #great-overlay.show{display:flex}
 .great-text{font-size:56px;font-weight:900;color:#ffb74d;letter-spacing:2px;text-transform:uppercase;animation:greatPop .8s ease;text-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -605,9 +606,9 @@ function detectLang(){
   return 'ru';
 }
 const I18N = {
-  ru:{settings:'НАСТРОЙКИ', volume:'Громкость', music:'Музыка', dark:'Тёмный режим', vibe:'Вибрация', ads:'Целевая реклама', lang:'Язык', promo:'Промокод', footer1:'Наши', footer2:'Условия', footer3:'и', footer4:'Политика конфиденциальности', play:'ИГРАТЬ', lvl:'Уровень', great:'ОТЛИЧНО!', goTitle:'ИГРА ОКОНЧЕНА', goPoints:'Очки', goToday:'Лучшее за сегодня', goWeek:'Лучшее за неделю', goAll:'Лучшее за всё время', goMode:'РЕЖИМ', goAgain:'ИГРАТЬ СНОВА', hints:'Подсказки', lives:'Жизни', deals:'Акции'},
-  tt:{settings:'КӨЙЛӘҮЛӘР', volume:'Тавыш', music:'Музыка', dark:'Караңгы режим', vibe:'Титрәү', ads:'Реклама', lang:'Тел', promo:'Промокод', footer1:'Безнең', footer2:'Шартлар', footer3:'һәм', footer4:'Конфиденциальлек сәясәте', play:'УЙНАУ', lvl:'Дәрәҗә', great:'ИСКЕ ТӘКЪДИМ!', goTitle:'УЕН ТӘМАМЛАНДЫ', goPoints:'Очколар', goToday:'Бүген иң яхшы', goWeek:'Атнада иң яхшы', goAll:'Барлык вакытта иң яхшы', goMode:'РЕЖИМ', goAgain:'КАБАТ УЙНАУ', hints:'Киңәшләр', lives:'Тормышлар', deals:'Акцияләр'},
-  en:{settings:'SETTINGS', volume:'Volume', music:'Music', dark:'Dark mode', vibe:'Vibration', ads:'Targeted ads', lang:'Language', promo:'Promo code', footer1:'Our', footer2:'Terms', footer3:'and', footer4:'Privacy Policy', play:'PLAY', lvl:'Level', great:'GREAT!', goTitle:'GAME OVER', goPoints:'Score', goToday:'Best today', goWeek:'Best this week', goAll:'Best all time', goMode:'MODE', goAgain:'PLAY AGAIN', hints:'Hints', lives:'Lives', deals:'Deals'}
+  ru:{settings:'НАСТРОЙКИ', volume:'Громкость', music:'Музыка', dark:'Тёмный режим', vibe:'Вибрация', ads:'Целевая реклама', lang:'Язык', promo:'Промокод', footer1:'Наши', footer2:'Условия', footer3:'и', footer4:'Политика конфиденциальности', play:'ИГРАТЬ', lvl:'Уровень', great:'ОТЛИЧНО!', goTitle:'ИГРА ОКОНЧЕНА', goPoints:'Очки', goToday:'Лучшее за сегодня', goWeek:'Лучшее за неделю', goAll:'Лучшее за всё время', goMode:'РЕЖИМ', goAgain:'ИГРАТЬ СНОВА', menuShop:'МАГАЗИН', hints:'Подсказки', lives:'Жизни', deals:'Акции', dev:'В РАЗРАБОТКЕ', devText:'Игра «Блок Баст» скоро появится. Следите за обновлениями!'},
+  tt:{settings:'КӨЙЛӘҮЛӘР', volume:'Тавыш', music:'Музыка', dark:'Караңгы режим', vibe:'Титрәү', ads:'Реклама', lang:'Тел', promo:'Промокод', footer1:'Безнең', footer2:'Шартлар', footer3:'һәм', footer4:'Конфиденциальлек сәясәте', play:'УЙНАУ', lvl:'Дәрәҗә', great:'ИСКЕ ТӘКЪДИМ!', goTitle:'УЕН ТӘМАМЛАНДЫ', goPoints:'Очколар', goToday:'Бүген иң яхшы', goWeek:'Атнада иң яхшы', goAll:'Барлык вакытта иң яхшы', goMode:'РЕЖИМ', goAgain:'КАБАТ УЙНАУ', menuShop:'КИБЕТ', hints:'Киңәшләр', lives:'Тормышлар', deals:'Акцияләр', dev:'ЭШЛӘНҮДӘ', devText:'«Блок Баст» уены тиздән пәйда булачак!'},
+  en:{settings:'SETTINGS', volume:'Volume', music:'Music', dark:'Dark mode', vibe:'Vibration', ads:'Targeted ads', lang:'Language', promo:'Promo code', footer1:'Our', footer2:'Terms', footer3:'and', footer4:'Privacy Policy', play:'PLAY', lvl:'Level', great:'GREAT!', goTitle:'GAME OVER', goPoints:'Score', goToday:'Best today', goWeek:'Best this week', goAll:'Best all time', goMode:'MODE', goAgain:'PLAY AGAIN', menuShop:'SHOP', hints:'Hints', lives:'Lives', deals:'Deals', dev:'IN DEVELOPMENT', devText:'Block Blast is coming soon!'}
 };
 function applyLang(){
   const l = detectLang();
@@ -930,89 +931,77 @@ function askResume(contFn, restartFn){
 }
 function resumeChoice(cont){ if(resumeCallback) resumeCallback(cont); resumeCallback = null; }
 
-function startGameWithState(game){
-  const saved = store.get('state_' + game, null);
-
-  if(game === 'miao') showScreen('screen-miao');
-  else if(game === 'sum10') showScreen('screen-sum10');
-  else if(game === 'sudoku') showScreen('screen-sudoku');
-
-  if(saved && saved.active && saved.diff === currentDiff){
-    if(game === 'miao'){ restoreMiaoFromSaved(saved); }
-    if(game === 'sum10'){ restoreSum10FromSaved(saved); }
-    if(game === 'sudoku'){ restoreSudokuFromSaved(saved); }
-  } else {
-    if(game === 'miao') initMiao();
-    if(game === 'sum10') initSum10();
-    if(game === 'sudoku') initSudoku();
-  }
-}
-
-function restoreMiaoFromSaved(s){
-  M_SIZE = s.size;
-  ZONE_COLORS = s.colors;
-  ZONES = s.zones;
-  mGrid = s.grid;
-  mPlaced = s.placed;
-  mLives = s.lives;
-  mHistory = s.history || [];
-  document.getElementById('miao-level').innerText = 'Уровень ' + (s.level || mLevels[currentDiff]) + '/' + DIFF_MAX[currentDiff];
-  document.getElementById('miao-diff').innerText = DIFF_LABEL[currentDiff];
-  renderMiao();
-}
-function restoreSum10FromSaved(s){
-  sGrid = s.grid;
-  sScore = s.score;
-  sMoves = s.moves;
-  sSelected = null;
-  document.getElementById('sum-score').innerText = sScore;
-  document.getElementById('sum-moves').innerText = sMoves;
-  document.getElementById('sum-level').innerText = 'Уровень ' + sLevels[currentDiff] + '/' + DIFF_MAX[currentDiff];
-  document.getElementById('sum-diff').innerText = DIFF_LABEL[currentDiff];
-  renderSum10();
-}
-function restoreSudokuFromSaved(s){
-  suGrid = s.grid;
-  suFixed = s.fixed;
-  suMistakes = s.mistakes;
-  suSelected = null;
-  document.getElementById('su-mistakes').innerText = suMistakes;
-  document.getElementById('su-level').innerText = 'Уровень ' + suLevels[currentDiff] + '/' + DIFF_MAX[currentDiff];
-  document.getElementById('su-diff').innerText = DIFF_LABEL[currentDiff];
-  renderSudoku();
-  renderSudokuControls();
-}
-
 function startSelectedGame(){
   if(currentGame === 'block'){ showInDevelopment(); return; }
-  if(hasProgressState(currentGame)){
-    askResume(
-      () => startGameWithState(currentGame),
-      () => { clearProgressState(currentGame); startGameWithState(currentGame); }
-    );
-  } else {
-    startGameWithState(currentGame);
+  const saved = store.get('state_' + currentGame, null);
+  const savedOK = saved && saved.diff === currentDiff && saved.active;
+
+  const launchRestore = () => {
+    if(currentGame === 'miao') showScreen('screen-miao');
+    if(currentGame === 'sum10') showScreen('screen-sum10');
+    if(currentGame === 'sudoku') showScreen('screen-sudoku');
+
+    restoreGameState(currentGame);
+  };
+
+  const launchFresh = () => {
+    if(currentGame === 'miao'){ showScreen('screen-miao'); initMiao(); }
+    if(currentGame === 'sum10'){ showScreen('screen-sum10'); initSum10(); }
+    if(currentGame === 'sudoku'){ showScreen('screen-sudoku'); initSudoku(); }
+  };
+
+  const restart = () => {
+    clearProgressState(currentGame);
+    launchFresh();
+  };
+
+  if(savedOK) askResume(launchRestore, restart);
+  else launchFresh();
+}
+
+function restoreGameState(game){
+  const s = store.get('state_' + game, null);
+  if(!s || !s.active) return;
+
+  if(game === 'miao'){
+    M_SIZE = s.size;
+    ZONE_COLORS = s.colors;
+    ZONES = s.zones;
+    mGrid = s.grid;
+    mPlaced = s.placed;
+    mLives = s.lives;
+    mHistory = s.history || [];
+    renderMiao();
+  }
+  if(game === 'sum10'){
+    sGrid = s.grid;
+    sScore = s.score;
+    sMoves = s.moves;
+    sSelected = null;
+    renderSum10();
+    document.getElementById('sum-score').innerText = sScore;
+    document.getElementById('sum-moves').innerText = sMoves;
+  }
+  if(game === 'sudoku'){
+    suGrid = s.grid;
+    suFixed = s.fixed;
+    suMistakes = s.mistakes;
+    suSelected = null;
+    renderSudoku();
+    document.getElementById('su-mistakes').innerText = suMistakes;
   }
 }
 
 function persistCurrentGame(){
   if(!currentGame) return;
   if(currentGame === 'miao' && mLives > 0){
-    saveProgressState('miao', {
-      active:true, diff:currentDiff, grid:mGrid, placed:mPlaced, lives:mLives,
-      history:mHistory, zones:ZONES, size:M_SIZE, colors:ZONE_COLORS,
-      level: mLevels[currentDiff]
-    });
+    saveProgressState('miao', {active:true, diff:currentDiff, grid:mGrid, placed:mPlaced, lives:mLives, history:mHistory, zones:ZONES, size:M_SIZE, colors:ZONE_COLORS});
   }
   if(currentGame === 'sum10'){
-    saveProgressState('sum10', {
-      active:true, diff:currentDiff, grid:sGrid, score:sScore, moves:sMoves
-    });
+    saveProgressState('sum10', {active:true, diff:currentDiff, grid:sGrid, score:sScore, moves:sMoves});
   }
   if(currentGame === 'sudoku'){
-    saveProgressState('sudoku', {
-      active:true, diff:currentDiff, grid:suGrid, fixed:suFixed, mistakes:suMistakes
-    });
+    saveProgressState('sudoku', {active:true, diff:currentDiff, grid:suGrid, fixed:suFixed, mistakes:suMistakes});
   }
 }
 function leaveGame(game){ persistCurrentGame(); showScreen('screen-menu'); }
@@ -1064,6 +1053,7 @@ function showGreat(callback){
 /* ===== МЯУДОКИ ===== */
 let M_SIZE = 6, ZONE_COLORS = [], ZONES = [], mGrid = [], mHistory = [], mPlaced = 0, mLives = 3;
 let mLevels = store.get('mLevels', {1:1, 2:1, 3:1}), mLongTimer = null;
+
 function solveQueensByZones(zones, n){
   const colUsed = Array(n).fill(false), zoneUsed = Array(n).fill(false), solution = Array(n).fill(-1);
   function place(r){
@@ -1117,43 +1107,25 @@ function initMiao(){
   ZONES = res.zones;
   mGrid = Array.from({length:M_SIZE}, () => Array(M_SIZE).fill(0));
   mHistory = []; mPlaced = 0; mLives = 3;
-  document.getElementById('miao-level').innerText = 'Уровень ' + mLevels[currentDiff] + '/' + DIFF_MAX[currentDiff];
-  document.getElementById('miao-diff').innerText = DIFF_LABEL[currentDiff];
   renderMiao();
 }
 function restartMiao(){ clearProgressState('miao'); initMiao(); }
 function renderMiao(){
   const gridEl = document.getElementById('miao-grid');
-  if(!gridEl) return;
-
-  if(!ZONES || ZONES.length !== M_SIZE){
-    if(!ZONE_COLORS || ZONE_COLORS.length !== M_SIZE){
-      if(currentDiff === 1){ M_SIZE = 6; ZONE_COLORS = ['#f6e05e','#fc8181','#68d391','#4fd1c5','#63b3ed','#b794f4']; }
-      else if(currentDiff === 2){ M_SIZE = 7; ZONE_COLORS = ['#f6e05e','#fc8181','#68d391','#4fd1c5','#63b3ed','#b794f4','#f6ad55']; }
-      else { M_SIZE = 8; ZONE_COLORS = ['#f6e05e','#fc8181','#68d391','#4fd1c5','#63b3ed','#b794f4','#f6ad55','#ff6b81']; }
-    }
-    ZONES = makeZones(M_SIZE).zones;
-  }
-  if(!mGrid || mGrid.length !== M_SIZE){
-    mGrid = Array.from({length:M_SIZE}, () => Array(M_SIZE).fill(0));
-  }
-
   gridEl.style.gridTemplateColumns = `repeat(${M_SIZE}, 1fr)`;
   gridEl.innerHTML = '';
-  for(let r = 0; r < M_SIZE; r++){
-    for(let c = 0; c < M_SIZE; c++){
-      const cell = document.createElement('div');
-      cell.className = 'm-cell';
-      cell.style.backgroundColor = ZONE_COLORS[ZONES[r][c]];
-      if(mGrid[r][c] === 1){ cell.classList.add('cat'); cell.innerHTML = catImg(ZONES[r][c]); }
-      else if(mGrid[r][c] === 2) cell.classList.add('cross');
-      cell.onclick = () => clickMiao(r, c);
-      cell.oncontextmenu = (e) => { e.preventDefault(); tryPlaceCat(r, c); };
-      cell.addEventListener('touchstart', () => { mLongTimer = setTimeout(() => { tryPlaceCat(r, c); mLongTimer = null; }, 450); }, {passive:true});
-      cell.addEventListener('touchend', () => { clearTimeout(mLongTimer); mLongTimer = null; });
-      cell.addEventListener('touchmove', () => { clearTimeout(mLongTimer); mLongTimer = null; });
-      gridEl.appendChild(cell);
-    }
+  for(let r = 0; r < M_SIZE; r++) for(let c = 0; c < M_SIZE; c++){
+    const cell = document.createElement('div');
+    cell.className = 'm-cell';
+    cell.style.backgroundColor = ZONE_COLORS[ZONES[r][c]];
+    if(mGrid[r][c] === 1){ cell.classList.add('cat'); cell.innerHTML = catImg(ZONES[r][c]); }
+    else if(mGrid[r][c] === 2) cell.classList.add('cross');
+    cell.onclick = () => clickMiao(r, c);
+    cell.oncontextmenu = (e) => { e.preventDefault(); tryPlaceCat(r, c); };
+    cell.addEventListener('touchstart', () => { mLongTimer = setTimeout(() => { tryPlaceCat(r, c); mLongTimer = null; }, 450); }, {passive:true});
+    cell.addEventListener('touchend', () => { clearTimeout(mLongTimer); mLongTimer = null; });
+    cell.addEventListener('touchmove', () => { clearTimeout(mLongTimer); mLongTimer = null; });
+    gridEl.appendChild(cell);
   }
   document.getElementById('miao-counter').innerText = `${mPlaced}/${M_SIZE}`;
   document.getElementById('miao-lives').innerText = '❤️'.repeat(Math.max(0, mLives)) + '🖤'.repeat(Math.max(0, 3 - mLives));
@@ -1242,6 +1214,8 @@ function initSum10(){
   document.getElementById('sum-diff').innerText = DIFF_LABEL[currentDiff];
   document.getElementById('sum-score').innerText = sScore;
   document.getElementById('sum-moves').innerText = sMoves;
+  document.getElementById('sum-add-btn').innerText = 'ДОБАВИТЬ (3)';
+  document.getElementById('sum-add-btn').classList.remove('disabled');
   renderSum10();
 }
 function restartSum10(){ clearProgressState('sum10'); initSum10(); }
