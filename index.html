@@ -248,6 +248,49 @@ input[type=range].diff-range{position:absolute;top:0;left:0;width:100%;height:10
 .resume-btn{flex:1;padding:22px 12px;border-radius:20px;border:none;font-size:17px;font-weight:900;color:#fff;cursor:pointer;text-transform:uppercase;box-shadow:0 8px 0 rgba(0,0,0,.3)}
 .resume-btn.restart{background:linear-gradient(180deg,#ff7a7a,#e74c3c)}
 .resume-btn.cont{background:linear-gradient(180deg,#5be584,#27ae60)}
+
+/* ===== БЛОК БАСТ ===== */
+#screen-block{background:#3b2f52;color:#fff;padding-bottom:12px}
+body.dark #screen-block{background:#241d38}
+body.dark #screen-block .bb-pill{background:#141024}
+.bb-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:14px 10px 4px}
+.bb-round{width:52px;height:52px;border-radius:50%;background:#f7f3fa;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.3);flex-shrink:0}
+.bb-round:active{transform:scale(.92)}
+.bb-pill{background:#1e1730;border-radius:14px;padding:8px 14px;text-align:center;min-width:104px;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.bb-lbl{font-size:12px;font-weight:900;letter-spacing:.4px}
+.bb-pill.pink .bb-lbl{color:#ff7fa8}
+.bb-val{font-size:22px;font-weight:900;line-height:1.15}
+.bb-val.pop{animation:bbPop .25s}
+@keyframes bbPop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+.bb-crown{flex-shrink:0}
+.bb-board-wrap{width:100%;padding:10px 12px 0}
+.bb-board{width:100%;aspect-ratio:1/1;background:#443463;border-radius:16px;padding:8px;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:3px;box-shadow:0 8px 20px rgba(0,0,0,.35);touch-action:none}
+.bb-cell{border-radius:16%;background:#342a4e;position:relative;transition:background .1s}
+.bb-cell.ghost::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:.5}
+.bb-cell.hintpulse{animation:bbHintP .8s infinite}
+@keyframes bbHintP{0%,100%{filter:brightness(1)}50%{filter:brightness(1.8)}}
+.bb-cell.clearing{animation:bbClr .32s forwards;z-index:2}
+@keyframes bbClr{0%{transform:scale(1);filter:brightness(1.9)}100%{transform:scale(0);opacity:0}}
+.bb-cell.filled{box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(0,0,0,.22),inset 3px 0 0 rgba(255,255,255,.12)}
+.bb-tray{width:100%;display:flex;justify-content:space-evenly;align-items:center;padding:24px 8px 10px;min-height:118px}
+.bb-slot{display:flex;align-items:center;justify-content:center;width:30%;min-height:96px;cursor:grab;touch-action:none}
+.bb-slot.used{opacity:.22;cursor:default}
+.bb-pv{display:grid;gap:3px}
+.bb-pv div{border-radius:20%}
+.bb-pv div.f{box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.22)}
+#bb-float{position:fixed;z-index:50;pointer-events:none;display:none;grid-gap:4px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.45))}
+#bb-float div{border-radius:18%}
+#bb-float div.f{box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.22)}
+.bb-actions{width:100%;display:flex;justify-content:space-evenly;align-items:center;padding:10px 24px 12px}
+.bb-act{position:relative;width:64px;height:64px;border-radius:50%;border:none;cursor:pointer;font-size:28px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(0,0,0,.3);transition:transform .1s,filter .15s}
+.bb-act:active{transform:scale(.92)}
+.bb-act:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+.bb-act.undo{background:#4a4a52}
+.bb-act.shuffle{background:#f2a13c}
+.bb-act.hint{background:#f7c531;font-size:26px}
+.bb-badge{position:absolute;top:-4px;right:-4px;background:#fff;color:#222;font-weight:900;font-size:13px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.bb-mini{display:grid;gap:2px}
+.bb-mini div{border-radius:3px}
 </style>
 </head>
 <body>
@@ -279,11 +322,11 @@ input[type=range].diff-range{position:absolute;top:0;left:0;width:100%;height:10
         <div class="fallback" style="display:flex"><div id="preview-cat-big" style="width:70%;height:70%"></div></div>
       </div>
     </div>
-    <div class="game-card" onclick="showInDevelopment()">
+    <div class="game-card" onclick="goToDifficulty('block')">
       <div class="card-title" style="color:#f5a623">БЛОК БАСТ</div>
       <div class="preview-box preview-block">
         <img src="block.png" onload="hideFallback(this)" onerror="showFallback(this)">
-        <div class="fallback" style="display:flex"></div>
+        <div class="fallback" style="display:flex"><div id="preview-block-big" style="width:70%"></div></div>
       </div>
     </div>
     <div class="game-card" onclick="goToDifficulty('sum10')">
@@ -509,6 +552,37 @@ input[type=range].diff-range{position:absolute;top:0;left:0;width:100%;height:10
   <div class="sudoku-controls" id="sudoku-controls"></div>
 </div>
 
+<!-- БЛОК БАСТ -->
+<div id="screen-block" class="screen">
+  <div class="bb-top">
+    <button class="bb-round" onclick="bbBack()" aria-label="Назад">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="#e8567f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="bb-pill"><div class="bb-lbl" id="bb-mode-lbl">СРЕДНИЙ</div><div class="bb-val" id="bb-score">0</div></div>
+    <div class="bb-crown">
+      <svg width="48" height="18" viewBox="0 0 54 20"><path d="M4 18 L8 6 L17 13 L27 2 L37 13 L46 6 L50 18 Z" fill="#1e1730" stroke="#141024" stroke-width="2"/></svg>
+    </div>
+    <div class="bb-pill pink"><div class="bb-lbl" id="bb-week-lbl">НА ЭТОЙ НЕДЕЛЕ</div><div class="bb-val" id="bb-week">0</div></div>
+    <button class="bb-round" onclick="bbRestartAsk()" aria-label="Заново">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 10a8 8 0 1 1 2.2 7.4" stroke="#e8567f" stroke-width="2.6" stroke-linecap="round"/><path d="M4 4v6h6" stroke="#e8567f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <div class="bb-board-wrap"><div class="bb-board" id="bb-board"></div></div>
+  <div class="bb-tray" id="bb-tray"></div>
+  <div class="bb-actions">
+    <button class="bb-act undo" id="bb-undo" onclick="bbUndo()">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M9 14l-4-4 4-4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10h9a5 5 0 0 1 0 10h-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="bb-badge" id="bb-undo-n">1</span>
+    </button>
+    <button class="bb-act shuffle" id="bb-shuffle" onclick="bbShuffle()">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6 8c5-4 9 6 14 2M6 16c5 4 9-6 14-2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M17 4l3 3-3 3M17 14l3 3-3 3" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="bb-badge" id="bb-shuffle-n">1</span>
+    </button>
+    <button class="bb-act hint" id="bb-hint" onclick="bbHint()">💡<span class="bb-badge" id="bb-hint-n">0</span></button>
+  </div>
+</div>
+<div id="bb-float"></div>
+
 <div id="modal" class="modal">
   <div class="win-card">
     <div id="modal-emoji" style="font-size:56px;margin-bottom:8px">🎉</div>
@@ -591,7 +665,7 @@ function openModal(title, text, emoji, btnText, btnAction, showLifeBtn){
 }
 function openPrivacy(){ showScreen('screen-privacy'); }
 function showInDevelopment(){
-  openModal('В РАЗРАБОТКЕ', 'Игра «Блок Баст» скоро появится. Следите за обновлениями!', '🛠️', 'OK', closeModal);
+  openModal('В РАЗРАБОТКЕ', 'Игра скоро появится. Следите за обновлениями!', '🛠️', 'OK', closeModal);
 }
 
 /* ===== ЯЗЫК ===== */
@@ -606,9 +680,9 @@ function detectLang(){
   return 'ru';
 }
 const I18N = {
-  ru:{settings:'НАСТРОЙКИ', volume:'Громкость', music:'Музыка', dark:'Тёмный режим', vibe:'Вибрация', ads:'Целевая реклама', lang:'Язык', promo:'Промокод', footer1:'Наши', footer2:'Условия', footer3:'и', footer4:'Политика конфиденциальности', play:'ИГРАТЬ', lvl:'Уровень', great:'ОТЛИЧНО!', goTitle:'ИГРА ОКОНЧЕНА', goPoints:'Очки', goToday:'Лучшее за сегодня', goWeek:'Лучшее за неделю', goAll:'Лучшее за всё время', goMode:'РЕЖИМ', goAgain:'ИГРАТЬ СНОВА', menuShop:'МАГАЗИН', hints:'Подсказки', lives:'Жизни', deals:'Акции', dev:'В РАЗРАБОТКЕ', devText:'Игра «Блок Баст» скоро появится. Следите за обновлениями!'},
-  tt:{settings:'КӨЙЛӘҮЛӘР', volume:'Тавыш', music:'Музыка', dark:'Караңгы режим', vibe:'Титрәү', ads:'Реклама', lang:'Тел', promo:'Промокод', footer1:'Безнең', footer2:'Шартлар', footer3:'һәм', footer4:'Конфиденциальлек сәясәте', play:'УЙНАУ', lvl:'Дәрәҗә', great:'ИСКЕ ТӘКЪДИМ!', goTitle:'УЕН ТӘМАМЛАНДЫ', goPoints:'Очколар', goToday:'Бүген иң яхшы', goWeek:'Атнада иң яхшы', goAll:'Барлык вакытта иң яхшы', goMode:'РЕЖИМ', goAgain:'КАБАТ УЙНАУ', menuShop:'КИБЕТ', hints:'Киңәшләр', lives:'Тормышлар', deals:'Акцияләр', dev:'ЭШЛӘНҮДӘ', devText:'«Блок Баст» уены тиздән пәйда булачак!'},
-  en:{settings:'SETTINGS', volume:'Volume', music:'Music', dark:'Dark mode', vibe:'Vibration', ads:'Targeted ads', lang:'Language', promo:'Promo code', footer1:'Our', footer2:'Terms', footer3:'and', footer4:'Privacy Policy', play:'PLAY', lvl:'Level', great:'GREAT!', goTitle:'GAME OVER', goPoints:'Score', goToday:'Best today', goWeek:'Best this week', goAll:'Best all time', goMode:'MODE', goAgain:'PLAY AGAIN', menuShop:'SHOP', hints:'Hints', lives:'Lives', deals:'Deals', dev:'IN DEVELOPMENT', devText:'Block Blast is coming soon!'}
+  ru:{settings:'НАСТРОЙКИ', volume:'Громкость', music:'Музыка', dark:'Тёмный режим', vibe:'Вибрация', ads:'Целевая реклама', lang:'Язык', promo:'Промокод', footer1:'Наши', footer2:'Условия', footer3:'и', footer4:'Политика конфиденциальности', play:'ИГРАТЬ', lvl:'Уровень', great:'ОТЛИЧНО!', goTitle:'ИГРА ОКОНЧЕНА', goPoints:'Очки', goToday:'Лучшее за сегодня', goWeek:'Лучшее за неделю', goAll:'Лучшее за всё время', goMode:'РЕЖИМ', goAgain:'ИГРАТЬ СНОВА', menuShop:'МАГАЗИН', hints:'Подсказки', lives:'Жизни', deals:'Акции', dev:'В РАЗРАБОТКЕ', devText:'Игра скоро появится. Следите за обновлениями!'},
+  tt:{settings:'КӨЙЛӘҮЛӘР', volume:'Тавыш', music:'Музыка', dark:'Караңгы режим', vibe:'Титрәү', ads:'Реклама', lang:'Тел', promo:'Промокод', footer1:'Безнең', footer2:'Шартлар', footer3:'һәм', footer4:'Конфиденциальлек сәясәте', play:'УЙНАУ', lvl:'Дәрәҗә', great:'ИСКЕ ТӘКЪДИМ!', goTitle:'УЕН ТӘМАМЛАНДЫ', goPoints:'Очколар', goToday:'Бүген иң яхшы', goWeek:'Атнада иң яхшы', goAll:'Барлык вакытта иң яхшы', goMode:'РЕЖИМ', goAgain:'КАБАТ УЙНАУ', menuShop:'КИБЕТ', hints:'Киңәшләр', lives:'Тормышлар', deals:'Акцияләр', dev:'ЭШЛӘНҮДӘ', devText:'Уен тиздән пәйда булачак!'},
+  en:{settings:'SETTINGS', volume:'Volume', music:'Music', dark:'Dark mode', vibe:'Vibration', ads:'Targeted ads', lang:'Language', promo:'Promo code', footer1:'Our', footer2:'Terms', footer3:'and', footer4:'Privacy Policy', play:'PLAY', lvl:'Level', great:'GREAT!', goTitle:'GAME OVER', goPoints:'Score', goToday:'Best today', goWeek:'Best this week', goAll:'Best all time', goMode:'MODE', goAgain:'PLAY AGAIN', menuShop:'SHOP', hints:'Hints', lives:'Lives', deals:'Deals', dev:'IN DEVELOPMENT', devText:'The game is coming soon!'}
 };
 function applyLang(){
   const l = detectLang();
@@ -634,6 +708,8 @@ function applyLang(){
   document.querySelectorAll('.shop-sub')[0].innerText = t.hints;
   document.querySelectorAll('.shop-sub')[1].innerText = t.lives;
   document.querySelectorAll('.shop-sub')[2].innerText = t.deals;
+  const wl = document.getElementById('bb-week-lbl');
+  if(wl) wl.innerText = t.goWeek.toUpperCase();
 }
 function cycleLang(){
   const i = LANGS.indexOf(langSetting);
@@ -652,6 +728,7 @@ function updateCoinsUI(){
   document.getElementById('menu-hints').innerText = hints;
   document.getElementById('menu-lives').innerText = lives;
   document.getElementById('shop-coins').innerText = coins;
+  bbUpdateHintBadge();
 }
 function addCoins(n){ coins += n; store.set('coins', coins); updateCoinsUI(); }
 function useHint(){
@@ -834,6 +911,12 @@ function getEmojiSVG(m){
   return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f39c12"/><path d="M24 36 L46 44" stroke="#2c3e50" stroke-width="6"/><path d="M76 36 L54 44" stroke="#2c3e50" stroke-width="6"/><circle cx="36" cy="48" r="6" fill="#2c3e50"/><circle cx="64" cy="48" r="6" fill="#2c3e50"/><path d="M38 70 Q50 58 62 70" stroke="#2c3e50" stroke-width="6" fill="none"/></svg>`;
 }
 document.getElementById('preview-cat-big').innerHTML = getCatSVG();
+(function(){
+  const cols = ['#57f2e3','#b579ff','#5d8fe8','#ffc45e','#ff8a70','#ff86b8','#8fe86a','#ffe36a','#2f5fc4'];
+  let h = '<div class="bb-mini" style="grid-template-columns:repeat(3,26px)">';
+  for(let i = 0; i < 9; i++) h += `<div class="f" style="width:26px;height:26px;background:${cols[i]};box-shadow:inset 0 2px 0 rgba(255,255,255,.45)"></div>`;
+  document.getElementById('preview-block-big').innerHTML = h + '</div>';
+})();
 
 function catImg(idx){
   const n = (typeof idx === 'number' && idx > 0) ? ((idx % 8) + 1) : 1;
@@ -844,7 +927,6 @@ document.getElementById('miao-cat-pill').innerHTML =
   `<img src="cat-head.png" onerror="this.onerror=null;this.parentElement.innerHTML=window.__catFallback();" style="width:100%;height:100%;object-fit:cover;display:block">`;
 
 function goToDifficulty(game){
-  if(game === 'block'){ showInDevelopment(); return; }
   currentGame = game;
   showScreen('screen-difficulty');
   const meta = GAME_POSTERS[game];
@@ -854,12 +936,13 @@ function goToDifficulty(game){
   const r = document.getElementById('diff-rules');
   if(game === 'miao') r.innerText = 'Решите головоломку, разместив по одному питомцу в каждом столбце и каждой строке и по одному на каждый цвет.';
   else if(game === 'sum10') r.innerText = 'Соединяйте пары одинаковых чисел или сумма которых равна 10.';
+  else if(game === 'block') r.innerText = 'Перетаскивайте фигуры на поле 8×8. Заполняйте ряды и столбцы целиком — они сгорают. Когда ни одна фигура не помещается — игра окончена.';
   else r.innerText = 'Заполните клетки цифрами 1–9 без повторений в строке, столбце и блоке 3×3.';
   document.getElementById('diff-slider').value = 50;
   handleSlider(50);
 }
 function updatePlayLevelSub(){
-  const lvlMap = {miao:mLevels, sum10:sLevels, sudoku:suLevels};
+  const lvlMap = {miao:mLevels, sum10:sLevels, sudoku:suLevels, block:bbLevels};
   const m = lvlMap[currentGame];
   document.getElementById('play-lvl-sub').innerText = 'Уровень ' + (m ? m[currentDiff] : 1);
 }
@@ -884,6 +967,13 @@ function buildHowToSteps(){
       {img:`<div style="display:flex;gap:10px">${getCatSVG()}${getCatSVG()}</div>`, text:'На каждый цвет — 1 кошка'},
       {img:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">${'<div style="width:32px;height:32px;background:#4fd1c5;border-radius:6px"></div>'.repeat(9)}</div>`, text:'В каждой строке и столбце — 1 кошка'},
       {img:`<div style="font-size:44px">🐱✕🐱</div>`, text:'Кошки не могут соприкасаться'}
+    ];
+  }
+  if(currentGame === 'block'){
+    return [
+      {img:`<div class="bb-mini" style="grid-template-columns:repeat(3,34px)"><div class="f" style="width:34px;height:34px;background:#57f2e3;box-shadow:inset 0 3px 0 rgba(255,255,255,.45)"></div><div class="f" style="width:34px;height:34px;background:#b579ff;box-shadow:inset 0 3px 0 rgba(255,255,255,.45)"></div><div class="f" style="width:34px;height:34px;background:#ffc45e;box-shadow:inset 0 3px 0 rgba(255,255,255,.45)"></div><div class="f" style="width:34px;height:34px;background:#ff8a70;box-shadow:inset 0 3px 0 rgba(255,255,255,.45)"></div><div class="f" style="width:34px;height:34px;background:#8fe86a;box-shadow:inset 0 3px 0 rgba(255,255,255,.45)"></div><div class="f" style="width:34px;height:34px;background:#5d8fe8;box-shadow:inset 0 3px 0 rgba(255,255,255,.45)"></div></div>`, text:'Перетащите фигуру из лотка на поле. Фигуру нельзя поворачивать.'},
+      {img:`<div style="font-size:44px">🔥</div>`, text:'Заполнили ряд или столбец целиком — он сгорает и приносит очки.'},
+      {img:`<div style="font-size:44px">💀</div>`, text:'Игра окончена, когда ни одна из трёх фигур не помещается на поле.'}
     ];
   }
   if(currentGame === 'sum10'){
@@ -932,7 +1022,6 @@ function askResume(contFn, restartFn){
 function resumeChoice(cont){ if(resumeCallback) resumeCallback(cont); resumeCallback = null; }
 
 function startSelectedGame(){
-  if(currentGame === 'block'){ showInDevelopment(); return; }
   const saved = store.get('state_' + currentGame, null);
   const savedOK = saved && saved.diff === currentDiff && saved.active;
 
@@ -940,7 +1029,7 @@ function startSelectedGame(){
     if(currentGame === 'miao') showScreen('screen-miao');
     if(currentGame === 'sum10') showScreen('screen-sum10');
     if(currentGame === 'sudoku') showScreen('screen-sudoku');
-
+    if(currentGame === 'block') showScreen('screen-block');
     restoreGameState(currentGame);
   };
 
@@ -948,6 +1037,7 @@ function startSelectedGame(){
     if(currentGame === 'miao'){ showScreen('screen-miao'); initMiao(); }
     if(currentGame === 'sum10'){ showScreen('screen-sum10'); initSum10(); }
     if(currentGame === 'sudoku'){ showScreen('screen-sudoku'); initSudoku(); }
+    if(currentGame === 'block'){ showScreen('screen-block'); initBlock(); }
   };
 
   const restart = () => {
@@ -990,6 +1080,9 @@ function restoreGameState(game){
     renderSudoku();
     document.getElementById('su-mistakes').innerText = suMistakes;
   }
+  if(game === 'block'){
+    bbRestore(s);
+  }
 }
 
 function persistCurrentGame(){
@@ -1003,6 +1096,9 @@ function persistCurrentGame(){
   if(currentGame === 'sudoku'){
     saveProgressState('sudoku', {active:true, diff:currentDiff, grid:suGrid, fixed:suFixed, mistakes:suMistakes});
   }
+  if(currentGame === 'block'){
+    bbPersist();
+  }
 }
 function leaveGame(game){ persistCurrentGame(); showScreen('screen-menu'); }
 document.addEventListener('visibilitychange', () => { if(document.hidden) persistCurrentGame(); });
@@ -1011,7 +1107,7 @@ window.addEventListener('beforeunload', persistCurrentGame);
 /* ===== GAME OVER ===== */
 function showGameOver(score, mode){
   const day = new Date().toISOString().slice(0,10);
-  const week = (() => { const d = new Date(); const onejan = new Date(d.getFullYear(),0,1); const wk = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7); return d.getFullYear() + '-W' + wk; })();
+  const week = bbWeekId();
   const bestDayKey = 'bestDay_' + day, bestWeekKey = 'bestWeek_' + week, bestAllKey = 'bestAll_' + currentGame + '_' + currentDiff;
   const bestDay = store.get(bestDayKey, 0), bestWeek = store.get(bestWeekKey, 0), bestAll = store.get(bestAllKey, 0);
   if(score > bestDay) store.set(bestDayKey, score);
@@ -1031,6 +1127,10 @@ function playAgainFromOver(){
   if(currentGame === 'miao') initMiao();
   else if(currentGame === 'sum10') initSum10();
   else if(currentGame === 'sudoku') initSudoku();
+  else if(currentGame === 'block'){
+    if(bbScore > 0){ bbLevels[currentDiff] = Math.min(DIFF_MAX[currentDiff], bbLevels[currentDiff] + 1); store.set('bbLevels', bbLevels); }
+    initBlock();
+  }
 }
 
 /* ===== "ОТЛИЧНО!" ===== */
@@ -1050,7 +1150,7 @@ function showGreat(callback){
   setTimeout(() => { ov.classList.remove('show'); if(callback) callback(); }, 900);
 }
 
-/* ===== МЯУДОКИ ===== */
+/* ===== МЯУДОКУ ===== */
 let M_SIZE = 6, ZONE_COLORS = [], ZONES = [], mGrid = [], mHistory = [], mPlaced = 0, mLives = 3;
 let mLevels = store.get('mLevels', {1:1, 2:1, 3:1}), mLongTimer = null;
 
@@ -1337,54 +1437,4 @@ function renderSudokuControls(){
 }
 function inputSudoku(v){
   if(!suSelected) return;
-  const { r, c } = suSelected;
-  if(suFixed[r][c]) return;
-  if(v === 0){ suGrid[r][c] = 0; renderSudoku(); return; }
-  suGrid[r][c] = v;
-  if(!isValidSudoku(r, c, v)){
-    suGrid[r][c] = 0; suMistakes++;
-    document.getElementById('su-mistakes').innerText = suMistakes;
-    const cell = document.querySelector(`.su-cell[data-r="${r}"][data-c="${c}"]`);
-    if(cell){ cell.classList.add('error'); setTimeout(() => cell.classList.remove('error'), 500); }
-    if(suMistakes >= 3){
-      clearProgressState('sudoku');
-      const canLife = lives > 0;
-      if(canLife){
-        openModal('Слишком много ошибок!', 'Попробуйте заново.', '😵', 'ЗАНОВО', () => { closeModal(); initSudoku(); }, canLife);
-        document.getElementById('modal-life-btn').innerText = '+1 ЖИЗНЬ (' + lives + ')';
-      } else showGameOver(suMistakes * 100, currentDiff);
-    }
-    renderSudoku(); return;
-  }
-  renderSudoku(); checkSudokuWin();
-}
-function isValidSudoku(r, c, v){
-  for(let i = 0; i < 9; i++) if(suGrid[r][i] === v && i !== c) return false;
-  for(let i = 0; i < 9; i++) if(suGrid[i][c] === v && i !== r) return false;
-  const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
-  for(let i = br; i < br + 3; i++) for(let j = bc; j < bc + 3; j++) if(suGrid[i][j] === v && !(i === r && j === c)) return false;
-  return true;
-}
-function checkSudokuWin(){
-  for(let r = 0; r < 9; r++) for(let c = 0; c < 9; c++) if(suGrid[r][c] === 0) return;
-  let solved = true;
-  for(let i = 0; i < 9; i++){
-    const row = new Set(), col = new Set();
-    for(let j = 0; j < 9; j++){ row.add(suGrid[i][j]); col.add(suGrid[j][i]); }
-    if(row.size !== 9 || col.size !== 9) solved = false;
-  }
-  if(solved){
-    const maxLvl = DIFF_MAX[currentDiff], nextLevel = Math.min(maxLvl, suLevels[currentDiff] + 1);
-    suLevels[currentDiff] = nextLevel; store.set('suLevels', suLevels);
-    clearProgressState('sudoku'); rewardLevel();
-    showGreat(() => { openModal('Судоку решено!', 'Уровень ' + nextLevel + '/' + maxLvl + '\n+1 🪙  •  Всего: ' + coins + ' 🪙', '🎉', 'OK', () => { closeModal(); initSudoku(); }); });
-  }
-}
-
-/* ===== СТАРТ ===== */
-applySettings();
-applyLang();
-updateCoinsUI();
-</script>
-</body>
-</html>
+  const { r, c } = suSelected
