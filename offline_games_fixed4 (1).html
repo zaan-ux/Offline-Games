@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Offline Games</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#fdf6ec">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap');
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;font-family:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#fdf6ec;color:#23303f;height:100vh;display:flex;justify-content:center;overflow:hidden;transition:background .2s,color .2s}
+#app{width:100%;max-width:500px;position:relative;height:100vh;background:#fdf6ec;overflow:hidden;transition:background .2s}
+.screen{display:none;flex-direction:column;align-items:center;width:100%;height:100%;position:absolute;top:0;left:0;z-index:10;overflow-y:auto;overflow-x:hidden;background:#fdf6ec;-webkit-overflow-scrolling:touch;transition:background .2s}
+.screen.active{display:flex;animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ТЁМНАЯ ТЕМА */
+body.dark{background:#181c26;color:#e8eef5}
+body.dark #app{background:#181c26}
+body.dark .screen{background:#181c26}
+body.dark .menu-top{background:#232a38;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+body.dark .game-card{background:#232a38;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+body.dark .stat-bubble{background:#232a38;color:#e8eef5;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+body.dark .back-btn,body.dark .diff-back-btn,body.dark .block-btn{background:#2b3346;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+body.dark .win-card{background:linear-gradient(180deg,#2b3346,#232a38);color:#e8eef5}
+body.dark .win-card p{color:#a9b4c2}
+body.dark .su-cell{background:#2b3346;color:#e8eef5}
+body.dark .su-cell.fixed{background:#232a38;color:#7f8c9a}
+body.dark .num-btn{background:#2b3346;color:#e8eef5;box-shadow:0 5px 0 #11151c}
+body.dark .howto-card{background:#232a38;color:#e8eef5}
+body.dark .howto-card .howto-text{color:#a9b4c2}
+body.dark #screen-loading{background:#181c26}
+body.dark .load-sub,body.dark .load-logo{color:#e8eef5}
+body.dark .settings-header{background:#232a38;border-color:#c97f0d}
+body.dark .shop-header{background:#232a38;border-color:#c97f0d}
+body.dark .set-label{color:#e8eef5}
+body.dark .set-slider-thumb{border-color:#181c26}
+body.dark .settings-footer{color:#b07ad6}
+body.dark .shop-item{background:#232a38}
+body.dark .shop-item .name{color:#e8eef5}
+body.dark .level-label{color:#e8eef5}
+body.dark .diff-emoji-bg{background:#2b3346}
+body.dark .miao-pill{background:#232a38}
+
+/* ЗАГРУЗКА */
+#screen-loading{justify-content:center;background:#fff;z-index:9999}
+.load-logo{font-size:40px;font-weight:900;letter-spacing:-1px;margin-bottom:6px;font-family:'Arial Black',sans-serif;background:linear-gradient(90deg,#00cec9,#a29bfe,#fd79a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.load-line{width:82%;height:10px;border-radius:6px;margin-bottom:12px;background:linear-gradient(90deg,#00cec9,#55efc4,#ffeaa7,#ff7675,#a29bfe,#fd79a8)}
+.load-sub{font-size:20px;font-weight:900;color:#23303f;margin-bottom:60px;font-family:'Arial Black',sans-serif}
+.load-text{font-size:15px;color:#8e44ad;font-weight:800;margin-bottom:16px}
+.load-bar-bg{width:72%;height:22px;border-radius:11px;background:#e6ecf2;overflow:hidden}
+.load-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,#a56bd6,#8e44ad);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:900;transition:width .12s linear}
+
+/* МЕНЮ */
+.menu-top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#fff;border-radius:0 0 24px 24px;box-shadow:0 6px 18px rgba(0,0,0,.08);gap:8px}
+.menu-icon{display:flex;gap:5px;align-items:center;cursor:pointer;padding:6px;border-radius:12px}
+.menu-icon span{width:10px;height:10px;border-radius:50%;background:#c3ccd6}
+.menu-stats{display:flex;gap:8px;align-items:center}
+.stat-mini{background:linear-gradient(180deg,#fff7e6,#ffe4c4);color:#e67e22;padding:6px 12px;border-radius:16px;font-weight:900;font-size:14px;display:flex;align-items:center;gap:5px;box-shadow:0 3px 8px rgba(0,0,0,.06)}
+.stat-mini.hearts{background:linear-gradient(180deg,#ffe7ea,#ffd0d5);color:#e74c3c}
+.stat-mini.hints{background:linear-gradient(180deg,#fff9d6,#ffefb0);color:#b8860b}
+.shop-btn{background:linear-gradient(180deg,#ffd27a,#f5a623);color:#fff;padding:10px 14px;border-radius:16px;font-size:11px;font-weight:900;border:none;cursor:pointer;box-shadow:0 5px 0 #c97f0d}
+.shop-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c97f0d}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;padding:18px}
+.game-card{background:#fff;border-radius:26px;padding:12px;display:flex;flex-direction:column;position:relative;overflow:hidden;height:220px;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.12);transition:transform .16s ease,box-shadow .16s ease}
+.game-card:active{transform:scale(.95) translateY(2px);box-shadow:0 6px 16px rgba(0,0,0,.14)}
+.card-title{font-size:16px;font-weight:900;text-transform:uppercase;margin-bottom:8px}
+.preview-box{width:100%;flex:1;border-radius:18px;position:relative;overflow:hidden;display:flex;justify-content:center;align-items:center}
+.preview-box img{width:100%;height:100%;object-fit:cover;display:block}
+.preview-box .fallback{position:absolute;inset:0;display:none;justify-content:center;align-items:center;flex-direction:column}
+.preview-miao{background:linear-gradient(135deg,#9b59b6 0%,#f5a623 100%)}
+.preview-block{background:#2d2843}
+.preview-sum{background:#d9f3f7}
+.preview-sudoku{background:linear-gradient(180deg,#f0e9ff,#dfe6e9)}
+
+/* ВЫБОР СЛОЖНОСТИ */
+#screen-difficulty{background:#fdf6ec;padding:0}
+.diff-inner{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;position:relative}
+.rules-banner{width:100%;padding:22px 20px 46px;text-align:center;position:relative;border-radius:0 0 34px 34px;color:#fff;overflow:hidden;min-height:230px;display:flex;flex-direction:column;align-items:center;background-size:cover;background-position:center}
+.rules-banner .banner-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.55));z-index:0}
+.rules-banner > *{position:relative;z-index:2}
+.diff-back-btn{position:absolute;top:16px;left:16px;width:54px;height:54px;border-radius:50%;background:#fff;border:none;display:flex;justify-content:center;align-items:center;box-shadow:0 5px 12px rgba(0,0,0,.25);cursor:pointer;z-index:5}
+.rules-title{font-size:22px;font-weight:900;text-transform:uppercase;margin:6px 0 12px;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+.rules-text{font-size:15px;font-weight:800;line-height:1.5;text-shadow:0 1px 4px rgba(0,0,0,.4);max-width:92%}
+.diff-emoji-container{margin-top:-58px;margin-bottom:8px;z-index:4}
+.diff-emoji-bg{width:118px;height:118px;background:#fff;border-radius:50%;display:flex;justify-content:center;align-items:center;box-shadow:0 14px 30px rgba(0,0,0,.22),0 0 0 8px rgba(255,255,255,.55);overflow:hidden}
+.diff-level-text{font-size:36px;font-weight:900;margin-bottom:26px;text-transform:uppercase;letter-spacing:2px}
+.slider-container{width:86%;margin-bottom:38px;position:relative;padding:16px 0}
+.slider-track{width:100%;height:34px;background:linear-gradient(90deg,#f5a623,#8e44ad,#ff4d5e);border-radius:20px;border:5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.14);position:relative}
+.slider-fill{position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,#ffd27a,#f5a623);border-radius:20px}
+.slider-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:52px;height:52px;background:#fff;border-radius:50%;border:8px solid #f5a623;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+input[type=range].diff-range{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:10;margin:0}
+.play-btn-main{width:82%;padding:20px;border-radius:22px;border:none;font-size:26px;font-weight:900;color:#fff;letter-spacing:2px;text-transform:uppercase;background:linear-gradient(180deg,#ffc25c,#f5a623);box-shadow:0 10px 0 #c97f0d}
+.play-btn-main .lvl-sub{display:block;font-size:14px;font-weight:900;margin-top:4px;text-transform:none;letter-spacing:0}
+.play-btn-main:active{transform:translateY(7px);box-shadow:0 3px 0 #c97f0d}
+.help-btn{position:absolute;right:20px;bottom:26px;width:58px;height:58px;border-radius:18px;border:none;background:linear-gradient(180deg,#9b6bd6,#8e44ad);color:#fff;font-size:30px;font-weight:900;box-shadow:0 7px 0 #6c3483;cursor:pointer}
+
+/* КАК ИГРАТЬ */
+#howto-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(10,10,20,.85);z-index:2000;justify-content:center;align-items:center}
+#howto-modal.show{display:flex}
+.howto-card{background:#fffaf2;padding:22px;border-radius:28px;width:90%;max-width:420px;text-align:center;color:#2c3e50;position:relative}
+.howto-card h2{margin:0 0 12px;font-size:22px}
+.howto-card .howto-img{background:#2d2843;border-radius:18px;padding:18px;margin-bottom:12px;display:flex;justify-content:center;align-items:center;min-height:180px}
+.howto-card .howto-text{font-size:15px;font-weight:800;color:#3a4a5c;line-height:1.5;margin:6px 0 14px}
+.howto-nav{display:flex;justify-content:center;gap:8px;margin-bottom:12px}
+.howto-dot{width:10px;height:10px;border-radius:50%;background:#f3d3a8}
+.howto-dot.on{background:#f5a623}
+.howto-controls{display:flex;gap:10px;align-items:center;justify-content:center}
+.howto-arrow{width:48px;height:48px;border-radius:14px;border:none;background:#8e44ad;color:#fff;font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #6c3483}
+.howto-arrow:disabled{opacity:.3}
+.howto-ok{flex:1;padding:14px;border-radius:16px;border:none;font-size:18px;font-weight:900;color:#fff;background:#8e44ad;box-shadow:0 5px 0 #6c3483;cursor:pointer;text-transform:uppercase}
+
+/* НАСТРОЙКИ / ПОЛИТИКА */
+#screen-settings,#screen-privacy{background:#fdf5e6;padding:0}
+.settings-header{width:100%;display:flex;align-items:center;gap:12px;padding:18px 16px;background:#fff;border-bottom:3px solid #d9a97c;position:sticky;top:0;z-index:5}
+.settings-back{width:44px;height:44px;border-radius:50%;border:none;background:transparent;display:flex;justify-content:center;align-items:center;cursor:pointer}
+.settings-title{font-size:26px;font-weight:900;color:#a85a2a;text-transform:uppercase}
+.settings-body{width:100%;padding:22px 20px 40px;display:flex;flex-direction:column;gap:22px}
+.set-row{display:flex;flex-direction:column;gap:10px}
+.set-row.inline{flex-direction:row;align-items:center;justify-content:space-between}
+.set-label{font-size:19px;font-weight:900;color:#4a4a4a}
+.set-slider-wrap{position:relative;width:100%;height:26px;display:flex;align-items:center}
+.set-slider-track{width:100%;height:14px;background:#e0b8d0;border-radius:8px;overflow:hidden}
+.set-slider-fill{height:100%;background:#b06aa0;border-radius:8px;width:50%}
+.set-slider-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:#9b4d8f;pointer-events:none;border:4px solid #fdf5e6}
+.set-slider-wrap input[type=range]{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:10;margin:0}
+.toggle{width:92px;height:42px;border-radius:22px;background:#cfd4da;position:relative;cursor:pointer}
+.toggle.on{background:#e3c5e8}
+.toggle .tick{position:absolute;left:14px;top:8px;font-size:20px;font-weight:900;color:#fff;opacity:0}
+.toggle .cross{position:absolute;right:12px;top:8px;font-size:20px;font-weight:900;color:#555;opacity:1}
+.toggle .knob{width:36px;height:36px;border-radius:50%;background:#5a5a5a;position:absolute;top:3px;left:3px;transition:.2s}
+.toggle.on .knob{left:53px;background:#9b4d8f}
+.toggle.on .tick{opacity:1}.toggle.on .cross{opacity:0}
+.lang-btn{margin-top:8px;display:flex;align-items:center;gap:10px;background:#8e44ad;color:#fff;border:none;border-radius:14px;padding:12px 18px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #6c3483;text-align:left}
+.settings-footer{margin-top:auto;text-align:center;font-size:13px;font-weight:800;color:#8e44ad;padding:18px 20px;line-height:1.5}
+.settings-footer a{color:#8e44ad;text-decoration:underline;cursor:pointer}
+.privacy-body{width:100%;padding:18px 20px 40px;font-size:14px;font-weight:700;color:#3a3a3a;line-height:1.6}
+.privacy-body h3{font-size:17px;margin:16px 0 6px;color:#a85a2a}
+.promo-box{display:flex;gap:8px;width:100%}
+.promo-input{flex:1;padding:14px 16px;border-radius:14px;border:2px solid #d9c7b5;background:#fff;font-size:15px;font-weight:800;color:#23303f;outline:none}
+.promo-btn{padding:14px 18px;border-radius:14px;border:none;background:linear-gradient(180deg,#9b6bd6,#8e44ad);color:#fff;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #6c3483;text-transform:uppercase}
+
+/* МАГАЗИН */
+#screen-shop{background:#fdf5e6;padding:0}
+.shop-header{width:100%;display:flex;align-items:center;justify-content:space-between;padding:18px 16px;background:#fff;border-bottom:3px solid #f5a623;position:sticky;top:0;z-index:5}
+.shop-title{font-size:24px;font-weight:900;color:#c97f0d;text-transform:uppercase}
+.shop-coins{display:flex;align-items:center;gap:6px;background:linear-gradient(180deg,#fff7e6,#ffe4c4);color:#e67e22;padding:8px 16px;border-radius:16px;font-weight:900;font-size:16px}
+.shop-body{width:100%;padding:20px 18px 40px;display:flex;flex-direction:column;gap:14px}
+.shop-sub{font-size:15px;font-weight:900;color:#7f8c8d;text-transform:uppercase;margin-top:6px}
+.shop-item{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:20px;padding:16px 18px;box-shadow:0 8px 20px rgba(0,0,0,.10);border:2px solid #f5a62333}
+.shop-item .left{display:flex;align-items:center;gap:12px}
+.shop-item .icon{width:48px;height:48px;border-radius:14px;background:linear-gradient(180deg,#ffe97a,#f6e05e);display:flex;justify-content:center;align-items:center;font-size:24px;box-shadow:0 4px 0 #c9b52e}
+.shop-item .name{font-size:16px;font-weight:900}
+.shop-item .desc{font-size:12px;font-weight:700;color:#7f8c8d}
+.shop-item .buy{background:linear-gradient(180deg,#ffd27a,#f5a623);color:#fff;border:none;border-radius:14px;padding:10px 16px;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #c97f0d;white-space:nowrap}
+
+/* ОБЩЕЕ */
+.back-btn{width:58px;height:58px;border-radius:50%;background:#fff;border:none;box-shadow:0 6px 16px rgba(0,0,0,.14);display:flex;justify-content:center;align-items:center;cursor:pointer;flex-shrink:0}
+.diff-label{background:#9e9e9e;color:#fff;padding:4px 14px;border-radius:10px;font-size:11px;font-weight:900;text-transform:uppercase}
+.level-label{font-size:22px;font-weight:900;color:#a85a8a}
+.game-top{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px;margin-bottom:14px}
+.stat-bubble{background:#fff;padding:9px 30px;border-radius:26px;font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px;box-shadow:0 6px 14px rgba(0,0,0,.08)}
+
+/* БЛОК БАСТ */
+#bb-board{width:94%;background:#2d2843;border-radius:18px;padding:6px;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:3px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.bb-cell{border-radius:16%;background:#241f38;position:relative;aspect-ratio:1}
+.bb-cell.ghost::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:.5}
+.bb-cell.clearing{animation:bbclr .3s forwards;z-index:2}
+@keyframes bbclr{0%{transform:scale(1);filter:brightness(1.8)}100%{transform:scale(0);opacity:0}}
+.bb-cell.hintpulse{animation:bbhint .9s infinite}
+@keyframes bbhint{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7)}}
+.bc0{background:linear-gradient(180deg,#57f2e3,#1fc9b9)}
+.bc1{background:linear-gradient(180deg,#b579ff,#8a3ff0)}
+.bc2{background:linear-gradient(180deg,#5d8fe8,#2f5fc4)}
+.bc3{background:linear-gradient(180deg,#ffc45e,#ef9430)}
+.bc4{background:linear-gradient(180deg,#ff8a70,#e5502f)}
+.bc5{background:linear-gradient(180deg,#ff86b8,#e8407f)}
+.bc6{background:linear-gradient(180deg,#8fe86a,#4fbb2e)}
+.bc7{background:linear-gradient(180deg,#ffe36a,#eec42e)}
+.bc0,.bc1,.bc2,.bc3,.bc4,.bc5,.bc6,.bc7{box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(0,0,0,.22),inset 3px 0 0 rgba(255,255,255,.12)}
+.bb-cell.ghost.g0::after{background:#57f2e3}
+.bb-cell.ghost.g1::after{background:#b579ff}
+.bb-cell.ghost.g2::after{background:#5d8fe8}
+.bb-cell.ghost.g3::after{background:#ffc45e}
+.bb-cell.ghost.g4::after{background:#ff8a70}
+.bb-cell.ghost.g5::after{background:#ff86b8}
+.bb-cell.ghost.g6::after{background:#8fe86a}
+.bb-cell.ghost.g7::after{background:#ffe36a}
+#bb-board{position:relative}
+
+#bb-combo{display:none;background:#ff9f1c;color:#fff;font-weight:900;padding:4px 14px;border-radius:12px;font-size:13px;box-shadow:0 4px 10px rgba(255,159,28,.4)}
+
+#bb-combo.show{animation:bbpop .3s}
+
+@keyframes bbpop{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+
+.bb-float-score{position:absolute;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:none;animation:bbfloat .9s forwards;z-index:5}
+
+@keyframes bbfloat{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-48px);opacity:0}}
+
+#bb-tray{width:94%;display:flex;justify-content:space-evenly;align-items:center;padding:14px 8px;min-height:110px}
+.bb-slot{width:30%;min-height:96px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.bb-slot.used{opacity:.25;cursor:default}
+.bb-pv{display:grid;gap:3px}
+.bb-pv div{border-radius:20%}
+#bb-float{position:fixed;z-index:500;pointer-events:none;filter:drop-shadow(0 8px 12px rgba(0,0,0,.4));display:none}
+#bb-float div{border-radius:18%}
+#bb-actions{width:94%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 4px 24px}
+.bb-act{flex:1;padding:14px 6px;border-radius:18px;border:none;font-size:14px;font-weight:900;color:#fff;cursor:pointer;text-transform:uppercase}
+.bb-act:active{transform:translateY(3px)}
+.bb-undo{background:linear-gradient(180deg,#7f8c8d,#5a6470);box-shadow:0 6px 0 #3d4450}
+.bb-shuf{background:linear-gradient(180deg,#ffb35c,#f5a623);box-shadow:0 6px 0 #c97f0d}
+.bb-act:disabled{opacity:.45;filter:grayscale(.4)}
+
+/* МЯУДОКУ */
+#screen-miao{background:#fdf6ec;padding-bottom:14px}
+.miao-top{width:100%;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:10px}
+.miao-pill{background:#fff;border-radius:28px;padding:6px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 16px rgba(0,0,0,.08);font-weight:900;min-height:62px}
+.miao-pill.cnt{flex:0 0 auto;min-width:150px;justify-content:center}
+.miao-pill.hearts{flex:1;justify-content:center;color:#e74c3c;font-size:23px;letter-spacing:2px;gap:6px;white-space:nowrap}
+.cat-head{width:48px;height:48px;border-radius:50%;background:#fbe9f1;display:flex;justify-content:center;align-items:center;overflow:hidden;flex-shrink:0}
+.cat-head img{width:100%;height:100%;object-fit:cover;display:block}
+.miao-pill .val{color:#27ae60;font-size:24px}
+.miao-level{width:100%;text-align:center;color:#4a3f2f;font-size:13px;font-weight:800;margin-bottom:8px;letter-spacing:.4px}
+
+.miao-grid-wrap{width:100%;padding:0 16px}
+.miao-grid{display:grid;gap:6px;width:100%;aspect-ratio:1;background:#fff;padding:10px;border-radius:22px;box-shadow:0 10px 26px rgba(0,0,0,.08)}
+.m-cell{border-radius:14px;display:flex;justify-content:center;align-items:center;cursor:pointer;position:relative;box-shadow:inset 0 -5px 0 rgba(0,0,0,.12);min-height:28px;touch-action:manipulation;transition:transform .08s;overflow:hidden}
+.m-cell:active{transform:scale(.94)}
+.m-cell.cat{background:#fff !important;box-shadow:inset 0 0 0 2px #ffe4ee}
+.m-cell.cat img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.m-cell.cross::after{content:'✕';font-size:36px;font-weight:900;color:rgba(255,255,255,.95);line-height:1}
+.m-cell.wrong{background:#ff4d5e !important;animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miao-bottom{display:flex;justify-content:space-between;width:100%;padding:22px 34px 6px;margin-top:auto}
+.miao-circle-btn{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;border:none;background:transparent;font-weight:900;font-size:14px;color:#c97f0d}
+.miao-circle-btn .circ{width:72px;height:72px;border-radius:50%;background:linear-gradient(180deg,#ffd27a,#f5a623);display:flex;justify-content:center;align-items:center;box-shadow:0 7px 0 #c97f0d;color:#fff}
+.miao-circle-btn:active .circ{transform:translateY(5px);box-shadow:0 2px 0 #c97f0d}
+.miao-circle-btn .circ svg{width:34px;height:34px}
+
+/* СОВПАДЕНИЕ ЧИСЕЛ */
+.sum10-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:1px;background:#bdc3c7;padding:2px;border:2px solid #95a5a6;border-radius:6px;width:96%;margin-bottom:16px}
+.s10-cell{aspect-ratio:1;display:flex;justify-content:center;align-items:center;font-size:17px;font-weight:800;cursor:pointer;background:#fff;color:#000}
+.s10-cell.empty{background:#f4f6f7;cursor:default}
+.s10-cell.selected{background:#00cec9;color:#fff}
+.s10-cell.hint{background:#f6e05e}
+.bottom-controls{width:96%;display:flex;justify-content:space-between;gap:12px;margin-bottom:20px}
+.add-btn{flex:1;padding:18px;border-radius:20px;border:none;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ffc25c,#f5a623);box-shadow:0 9px 0 #c97f0d;cursor:pointer;text-transform:uppercase}
+.hint-btn{width:74px;height:74px;border-radius:20px;border:none;cursor:pointer;display:flex;justify-content:center;align-items:center;background:linear-gradient(180deg,#ffe97a,#f6e05e);box-shadow:0 9px 0 #c9b52e;font-size:30px}
+
+/* СУДОКУ */
+.sudoku-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:1px;background:#2c3e50;padding:2px;border:2px solid #2c3e50;border-radius:8px;width:96%;aspect-ratio:1;margin-bottom:16px}
+.su-cell{display:flex;justify-content:center;align-items:center;font-size:21px;font-weight:900;background:#fff;color:#23303f;cursor:pointer}
+.su-cell.fixed{background:#ecf0f1;color:#7f8c8d;cursor:default}
+.su-cell.su-br{border-right:3px solid #2c3e50}.su-cell.su-bb{border-bottom:3px solid #2c3e50}
+.su-cell.selected{background:#3498db;color:#fff}
+.su-cell.error{background:#ff4d5e;color:#fff}
+.sudoku-controls{display:flex;gap:6px;margin-bottom:16px;width:96%;justify-content:center;flex-wrap:wrap}
+.num-btn{width:46px;height:54px;border-radius:13px;border:none;background:#fff;font-size:23px;font-weight:900;color:#23303f;box-shadow:0 5px 0 #d5dbe0;cursor:pointer}
+.num-btn.erase{background:#ff4d5e;color:#fff;box-shadow:0 5px 0 #c0392b}
+
+/* МОДАЛКИ */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(10,10,20,.85);z-index:1000;justify-content:center;align-items:center}
+.modal.show{display:flex}
+.win-card{background:linear-gradient(180deg,#fff,#fdf6ec);padding:32px 28px 26px;border-radius:30px;text-align:center;width:84%;max-width:360px;box-shadow:0 18px 40px rgba(30,40,60,.16)}
+.win-card h2{margin:0 0 8px;color:#f5a623}
+.win-card p{margin:0 0 14px;color:#4a5568;font-weight:700}
+.win-card .btn-main{width:100%;padding:16px;border-radius:18px;border:none;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ffc25c,#f5a623);box-shadow:0 7px 0 #c97f0d;cursor:pointer;margin-top:12px}
+.win-card .btn-life{width:100%;padding:16px;border-radius:18px;border:none;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(180deg,#5be584,#27ae60);box-shadow:0 7px 0 #1e8449;cursor:pointer;margin-top:12px;display:none}
+
+/* ЭКРАН GAME OVER */
+#gameover-modal{display:none;position:fixed;inset:0;background:rgba(20,18,28,.88);z-index:3500;justify-content:center;align-items:center;flex-direction:column;padding:20px}
+#gameover-modal.show{display:flex}
+.go-card{width:100%;max-width:420px;text-align:center;color:#fff}
+.go-title{font-size:32px;font-weight:900;letter-spacing:1px;color:#fff;margin-bottom:16px;text-transform:uppercase}
+.go-score-label{font-size:20px;font-weight:900;color:#ffb74d}
+.go-score{font-size:52px;font-weight:900;color:#ffb74d;line-height:1.1;margin-bottom:18px}
+.go-panel{background:#fdf6ec;border-radius:26px;padding:16px;color:#23303f;margin-bottom:18px}
+.go-mode-row{display:flex;align-items:center;justify-content:center;gap:12px;font-size:22px;font-weight:900;color:#f5a623;margin-bottom:12px;text-transform:uppercase}
+.go-mode-emoji{width:56px;height:56px;border-radius:50%;background:#fff;display:flex;justify-content:center;align-items:center;box-shadow:0 4px 10px rgba(0,0,0,.15);font-size:30px}
+.go-record{display:flex;align-items:center;justify-content:center;gap:10px;background:#5a4050;color:#ffb74d;border-radius:16px;padding:10px;font-weight:900;font-size:16px;margin-bottom:8px}
+.go-record:nth-child(3){color:#ff8fa3}
+.go-record:nth-child(4){color:#55efc4}
+.go-record .trophy{font-size:20px}
+.go-actions{display:flex;gap:10px;width:100%;max-width:420px}
+.go-home{width:72px;height:64px;border-radius:20px;border:none;background:linear-gradient(180deg,#ff7a7a,#e74c3c);color:#fff;font-size:28px;cursor:pointer;box-shadow:0 6px 0 #c0392b}
+.go-again{flex:1;height:64px;border-radius:20px;border:none;background:linear-gradient(180deg,#5be584,#27ae60);color:#fff;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #1e8449;text-transform:uppercase}
+
+/* "ОТЛИЧНО!" */
+#great-overlay{display:none;position:fixed;inset:0;background:rgba(30,20,40,.55);z-index:3200;justify-content:center;align-items:center;pointer-events:none}
+#great-overlay.show{display:flex}
+.great-text{font-size:56px;font-weight:900;color:#ffb74d;letter-spacing:2px;text-transform:uppercase;animation:greatPop .8s ease;text-shadow:0 4px 14px rgba(0,0,0,.4)}
+.great-spark{position:absolute;font-size:40px;animation:sparkle .9s ease}
+@keyframes greatPop{0%{transform:scale(.3);opacity:0}55%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes sparkle{0%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(.8)}}
+
+#resume-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(20,20,30,.80);z-index:3000;justify-content:center;align-items:center;flex-direction:column}
+#resume-modal.show{display:flex}
+.resume-title{font-size:38px;font-weight:900;color:#f5a623;text-align:center;line-height:1.15;margin-bottom:44px;padding:0 20px}
+.resume-btns{display:flex;gap:16px;padding:0 24px;width:100%;max-width:440px;justify-content:center}
+.resume-btn{flex:1;padding:22px 12px;border-radius:20px;border:none;font-size:17px;font-weight:900;color:#fff;cursor:pointer;text-transform:uppercase;box-shadow:0 8px 0 rgba(0,0,0,.3)}
+.resume-btn.restart{background:linear-gradient(180deg,#ff7a7a,#e74c3c)}
+.resume-btn.cont{background:linear-gradient(180deg,#5be584,#27ae60)}
+
+/* ===== ЗАСТАВКА ЗААН ИХ ===== */
+#screen-splash{position:fixed;inset:0;z-index:9999;overflow:hidden;background:radial-gradient(120% 90% at 50% 15%,#1c2554 0%,#0d1233 45%,#05060f 100%);display:flex;align-items:center;justify-content:center;transition:opacity .7s ease}
+#screen-splash.sp-out{opacity:0;pointer-events:none}
+.sp-stars{position:absolute;inset:0}
+.sp-star{position:absolute;border-radius:50%;background:#fff;animation:sp-tw 2.6s ease-in-out infinite}
+@keyframes sp-tw{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+.sp-grid{position:absolute;left:-40%;right:-40%;bottom:-6%;height:46%;background:repeating-linear-gradient(0deg,rgba(124,77,255,.35) 0 2px,transparent 2px 46px),repeating-linear-gradient(90deg,rgba(79,140,255,.22) 0 2px,transparent 2px 46px);transform:perspective(420px) rotateX(58deg);transform-origin:bottom;animation:sp-run 3.2s linear infinite}
+@keyframes sp-run{to{background-position:0 46px,0 0}}
+.sp-center{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;z-index:2}
+.sp-ava-wrap{position:relative;width:132px;height:132px;animation:sp-pop 1s cubic-bezier(.2,1.4,.4,1) .15s both}
+@keyframes sp-pop{0%{transform:scale(.2) rotate(-14deg);opacity:0;filter:blur(8px)}60%{transform:scale(1.12) rotate(2deg);opacity:1;filter:blur(0)}100%{transform:scale(1) rotate(0)}}
+.sp-ava{width:100%;height:100%;border-radius:22px;display:block;animation:sp-glitch .55s steps(2) 1.25s 2 both}
+@keyframes sp-glitch{0%{filter:none;transform:none}25%{transform:translate(3px,-2px);filter:hue-rotate(40deg) saturate(2)}50%{transform:translate(-3px,2px);filter:hue-rotate(-50deg)}75%{transform:translate(2px,1px)}100%{transform:none;filter:none}}
+.sp-glow{position:absolute;inset:-18px;border-radius:30px;background:radial-gradient(closest-side,rgba(79,140,255,.5),rgba(124,77,255,.22),transparent 70%);animation:sp-pulse 2.2s ease-in-out 1.4s infinite;z-index:-1}
+@keyframes sp-pulse{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:1;transform:scale(1.06)}}
+.sp-title{display:flex;align-items:center;font-size:46px;font-weight:900;letter-spacing:3px;position:relative}
+.sp-l{animation:sp-drop .55s cubic-bezier(.2,1.6,.4,1) both}
+.sp-l:nth-child(1){color:#4f8cff;text-shadow:0 0 16px rgba(79,140,255,.9);animation-delay:1.25s}
+.sp-l:nth-child(2){color:#7c4dff;text-shadow:0 0 16px rgba(124,77,255,.9);animation-delay:1.6s}
+.sp-l:nth-child(3){color:#4fc3f7;text-shadow:0 0 16px rgba(79,195,247,.9);animation-delay:1.95s}
+.sp-l:nth-child(4){color:#22d3ee;text-shadow:0 0 16px rgba(34,211,238,.9);animation-delay:2.3s}
+.sp-l:nth-child(6){color:#b388ff;text-shadow:0 0 16px rgba(179,136,255,.9);animation-delay:2.85s}
+.sp-l:nth-child(7){color:#ff2d78;text-shadow:0 0 18px rgba(255,45,120,.95);animation-delay:3.2s}
+@keyframes sp-drop{0%{transform:translateY(-58px) scale(.6);opacity:0}70%{transform:translateY(6px) scale(1.08);opacity:1}100%{transform:none;opacity:1}}
+.sp-gap{width:18px}
+.sp-title::after{content:'';position:absolute;inset:-6px -14px;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.5) 50%,transparent 70%);transform:translateX(-130%);animation:sp-sweep 1s ease 3.45s forwards;pointer-events:none}
+@keyframes sp-sweep{to{transform:translateX(130%)}}
+.sp-sub{font-size:13px;font-weight:800;letter-spacing:4px;color:#8fa3d9;opacity:0;animation:sp-fade .8s ease 3.5s forwards}
+@keyframes sp-fade{to{opacity:.9}}
+.sp-bar{width:190px;height:5px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:6px}
+.sp-fill{width:0;height:100%;border-radius:4px;background:linear-gradient(90deg,#4f8cff,#7c4dff,#ff2d78);animation:sp-load 2.4s ease-in 3.35s forwards}
+@keyframes sp-load{to{width:100%}}
+@media (prefers-reduced-motion: reduce){#screen-splash{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+
+
+<div id="screen-splash">
+  <div class="sp-stars" id="sp-stars"></div>
+  <div class="sp-grid"></div>
+  <div class="sp-center">
+    <div class="sp-ava-wrap">
+      <img class="sp-ava" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAcAAAAHACAMAAAAC+0hBAAAAZlBMVEUNDB1tbf+Ojv9qav/Fxf+oqP98Ou1rWu9JnPU4vfiYmP9lZf9ln+Bae/KSgsh+fv+qqv+0tP9paf+xsf/Ozv+/ZbCmpv+/v/+Kiv/sSJmzs/+8vP+pqf+jo/+IiP/MzP9xcf98fP/3tZzmAAADeUlEQVR42u3dS04CURRFUQRFPirITxQUmP8k7dgjJJBTUu/B2hMouCunutXpSJIkSZIkSZIkSZIkSaqhByeQJEmSJEmqra4TSJIkSZIkSZIkSZKk2uo5gSRJkiRJkorq8b7+7hNxSdIZ9cOew9LfPwgbhgEECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAd4e4AigBQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQI8agzQAgECBAgQIECAAAECBAgQIECAAAECBAgQIECAAONqB0if/xIGECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABntNrWPr8tj/A+BYGECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAD/G3AC0AIBAgQIEODVAacALRAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAmwZ8B2iBAAECBAgQIECA9wbYA2iBAAECBAgQIECAAAECBAgQIMBTzQBaYFGAc4C3v8AFQK/QogDTDzCmAOkHGFOAZRhAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgG0DTgFaIECAAAECBAgQIECAAAE22wpgjYAfFugVCrA0wDVACwQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgACPSwHS56cA6fM/wwACBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAjwZF8ALRAgQIAAAQIECBAgQIAAAQIECBDgXxuAFggQIECAAAECBAgQIMAWAbcALRAgQIAAAQIECBAgQIAAAQIEWAqgJKnR5k4gSZKkkvp2AkmSJEmSJEmSJEmSJEmSJF2/HyeQpHbaOYEkSZIkSbq0vRNIkiRJkqTyOziBJEmSJKmsfgG5MNKZjbPSowAAAABJRU5ErkJggg==" alt="">
+      <div class="sp-glow"></div>
+    </div>
+    <div class="sp-title">
+      <span class="sp-l">З</span><span class="sp-l">А</span><span class="sp-l">А</span><span class="sp-l">Н</span><span class="sp-gap"></span><span class="sp-l">И</span><span class="sp-l">Х</span>
+    </div>
+    <div class="sp-sub">OFFLINE GAMES · СКОРО</div>
+    <div class="sp-bar"><div class="sp-fill" id="sp-fill"></div></div>
+  </div>
+</div>
+
+<div id="screen-loading" class="screen active">
+  <div class="load-logo">OFFLINE GAMES</div>
+  <div class="load-line"></div>
+  <div class="load-sub">NO WIFI GAMES</div>
+  <div class="load-text">Загрузка 10000+ уровней...</div>
+  <div class="load-bar-bg"><div class="load-bar-fill" id="load-bar-fill">0%</div></div>
+</div>
+
+<div id="screen-menu" class="screen">
+  <div class="menu-top">
+    <div class="menu-icon" onclick="openSettings()"><span></span><span></span><span></span></div>
+    <div class="menu-stats">
+      <div class="stat-mini">⚡ <span id="menu-coins">0</span></div>
+      <div class="stat-mini hints">💡 <span id="menu-hints">0</span></div>
+      <div class="stat-mini hearts">❤️ <span id="menu-lives">0</span></div>
+    </div>
+    <button class="shop-btn" onclick="openShop()">🛒</button>
+  </div>
+  <div class="menu-grid">
+    <div class="game-card" onclick="goToDifficulty('miao')">
+      <div class="card-title" style="color:#e84393">PETDOKU</div>
+      <div class="preview-box preview-miao">
+        <img src="miao.png" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback"><div id="preview-cat-big" style="width:70%;height:70%"></div></div>
+      </div>
+    </div>
+    <div class="game-card" onclick="goToDifficulty('block')">
+      <div class="card-title" style="color:#f5a623">БЛОК БАСТ</div>
+      <div class="preview-box preview-block">
+        <img src="block.png" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="gap:5px">
+          <div style="width:22px;height:22px;border-radius:5px;background:#57f2e3"></div>
+          <div style="width:22px;height:22px;border-radius:5px;background:#b579ff"></div>
+          <div style="width:22px;height:22px;border-radius:5px;background:#5d8fe8"></div>
+          <div style="width:22px;height:22px;border-radius:5px;background:#ffe36a"></div>
+        </div>
+      </div>
+    </div>
+    <div class="game-card" onclick="goToDifficulty('sum10')">
+      <div class="card-title" style="color:#00b8e6">СОВПАДЕНИЕ ЧИСЕЛ</div>
+      <div class="preview-box preview-sum">
+        <img src="sum.png" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="display:flex"></div>
+      </div>
+    </div>
+    <div class="game-card" onclick="goToDifficulty('sudoku')">
+      <div class="card-title" style="color:#6c5ce7">СУДОКУ</div>
+      <div class="preview-box preview-sudoku">
+        <img src="sudoku.png" onload="hideFallback(this)" onerror="showFallback(this)">
+        <div class="fallback" style="display:flex"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- НАСТРОЙКИ -->
+<div id="screen-settings" class="screen">
+  <div class="settings-header">
+    <button class="settings-back" onclick="showScreen('screen-menu')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#b06aa0" stroke-width="3.5"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="settings-title" id="set-title">НАСТРОЙКИ</div>
+  </div>
+  <div class="settings-body">
+    <div class="set-row">
+      <div class="set-label" id="lbl-vol">Громкость</div>
+      <div class="set-slider-wrap">
+        <div class="set-slider-track"><div class="set-slider-fill" id="vol-fill" style="width:100%"></div></div>
+        <div class="set-slider-thumb" id="vol-thumb" style="left:100%"></div>
+        <input type="range" min="0" max="100" value="100" oninput="setSlider('vol', this.value)">
+      </div>
+    </div>
+    <div class="set-row inline">
+      <div class="set-label" id="lbl-music">Музыка</div>
+      <div class="toggle on" id="tog-music" onclick="toggleSetting('music', this)">
+        <span class="tick">✓</span><span class="cross">✕</span><div class="knob"></div>
+      </div>
+    </div>
+    <div class="set-row inline">
+      <div class="set-label" id="lbl-dark">Тёмный режим</div>
+      <div class="toggle" id="tog-dark" onclick="toggleSetting('dark', this)">
+        <span class="tick">✓</span><span class="cross">✕</span><div class="knob"></div>
+      </div>
+    </div>
+    <div class="set-row inline">
+      <div class="set-label" id="lbl-vibe">Вибрация</div>
+      <div class="toggle on" id="tog-vibe" onclick="toggleSetting('vibe', this)">
+        <span class="tick">✓</span><span class="cross">✕</span><div class="knob"></div>
+      </div>
+    </div>
+    <div class="set-row inline">
+      <div class="set-label" id="lbl-ads">Целевая реклама</div>
+      <div class="toggle" id="tog-ads" onclick="toggleSetting('ads', this)">
+        <span class="tick">✓</span><span class="cross">✕</span><div class="knob"></div>
+      </div>
+    </div>
+    <div class="set-row">
+      <div class="set-label" id="lbl-lang">Язык</div>
+      <button class="lang-btn" onclick="cycleLang()"><div id="lang-name" style="font-size:15px">Система</div></button>
+    </div>
+    <div class="set-row">
+      <div class="set-label" id="lbl-promo">Промокод</div>
+      <div class="promo-box">
+        <input class="promo-input" id="promo-input" placeholder="offlinegames...">
+        <button class="promo-btn" onclick="applyPromo()">OK</button>
+      </div>
+    </div>
+  </div>
+  <div class="settings-footer" id="set-footer">Наши <a onclick="openPrivacy()">Условия</a> и <a onclick="openPrivacy()">Политика конфиденциальности</a>.</div>
+</div>
+
+<!-- ПОЛИТИКА -->
+<div id="screen-privacy" class="screen">
+  <div class="settings-header">
+    <button class="settings-back" onclick="showScreen('screen-settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#b06aa0" stroke-width="3.5"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="settings-title" style="font-size:20px">КОНФИДЕНЦИАЛЬНОСТЬ</div>
+  </div>
+  <div class="privacy-body">
+    <p>Мы уважаем вашу конфиденциальность. Игра работает офлайн, прогресс и настройки хранятся только на устройстве.</p>
+    <h3>Данные</h3><p>Мы не собираем персональные данные.</p>
+    <h3>Реклама</h3><p>Целевую рекламу можно отключить в Настройках.</p>
+    <h3>Контакты</h3><p>support@offlinegames.app</p>
+  </div>
+</div>
+
+<!-- МАГАЗИН -->
+<div id="screen-shop" class="screen">
+  <div class="shop-header">
+    <button class="settings-back" onclick="showScreen('screen-menu')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="3.5"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="shop-title">МАГАЗИН</div>
+    <div class="shop-coins">⚡ <span id="shop-coins">0</span></div>
+  </div>
+  <div class="shop-body">
+    <div class="shop-sub">Подсказки</div>
+    <div class="shop-item"><div class="left"><div class="icon">💡</div><div><div class="name">1 подсказка</div><div class="desc">Пригодится в любой игре</div></div></div><button class="buy" onclick="buyHint(1, 3)">🪙 3</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">💡</div><div><div class="name">3 подсказки</div><div class="desc">Выгоднее на 20%</div></div></div><button class="buy" onclick="buyHint(3, 6)">🪙 6</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">💡</div><div><div class="name">6 подсказок</div><div class="desc">Выгоднее на 35%</div></div></div><button class="buy" onclick="buyHint(6, 15)">🪙 15</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">💡</div><div><div class="name">9 подсказок</div><div class="desc">Лучшая цена!</div></div></div><button class="buy" onclick="buyHint(9, 21)">🪙 21</button></div>
+    <div class="shop-sub">Жизни</div>
+    <div class="shop-item"><div class="left"><div class="icon">❤️</div><div><div class="name">1 жизнь</div><div class="desc">Продолжить игру</div></div></div><button class="buy" onclick="buyLives(1, 4)">🪙 4</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">❤️</div><div><div class="name">3 жизни</div><div class="desc">Выгоднее</div></div></div><button class="buy" onclick="buyLives(3, 10)">🪙 10</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">❤️</div><div><div class="name">6 жизней</div><div class="desc">Хорошая цена</div></div></div><button class="buy" onclick="buyLives(6, 21)">🪙 21</button></div>
+    <div class="shop-item"><div class="left"><div class="icon">❤️</div><div><div class="name">9 жизней</div><div class="desc">Лучшая цена!</div></div></div><button class="buy" onclick="buyLives(9, 30)">🪙 30</button></div>
+    <div class="shop-sub">Акции</div>
+    <div class="shop-item" style="border-color:#ff6b6b">
+      <div class="left"><div class="icon" style="background:linear-gradient(180deg,#ff9a9a,#ff6b6b);box-shadow:0 4px 0 #c0392b">🎁</div><div><div class="name">Набор начинающего</div><div class="desc">+5 ❤️ +5 💡 — 30 🪙</div></div></div>
+      <button class="buy" onclick="buyBundle()">🪙 30</button>
+    </div>
+  </div>
+</div>
+
+<!-- ВЫБОР СЛОЖНОСТИ -->
+<div id="screen-difficulty" class="screen">
+  <div class="diff-inner">
+    <div class="rules-banner" id="rules-banner">
+      <div class="banner-overlay"></div>
+      <button class="diff-back-btn" onclick="showScreen('screen-menu')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="3.5"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="rules-title" id="diff-game-name">PETDOKU</div>
+      <div class="rules-text" id="diff-rules"></div>
+    </div>
+    <div class="diff-emoji-container"><div class="diff-emoji-bg" id="diff-emoji"></div></div>
+    <div class="diff-level-text" id="diff-title">СРЕДНИЙ</div>
+    <div class="slider-container">
+      <div class="slider-track">
+        <div class="slider-fill" id="slider-fill" style="width:50%"></div>
+        <div class="slider-thumb" id="slider-thumb" style="left:50%"></div>
+      </div>
+      <input type="range" class="diff-range" min="1" max="100" value="50" id="diff-slider" oninput="handleSlider(this.value)">
+    </div>
+    <button class="play-btn-main" onclick="startSelectedGame()">ИГРАТЬ<span class="lvl-sub" id="play-lvl-sub">Уровень 1</span></button>
+    <button class="help-btn" onclick="openHowTo()">?</button>
+  </div>
+</div>
+
+<!-- КАК ИГРАТЬ -->
+<div id="howto-modal">
+  <div class="howto-card">
+    <h2 id="howto-title">КАК ИГРАТЬ</h2>
+    <div class="howto-img" id="howto-img"></div>
+    <div class="howto-text" id="howto-text"></div>
+    <div class="howto-nav" id="howto-nav"></div>
+    <div class="howto-controls">
+      <button class="howto-arrow" id="howto-prev" onclick="stepHowTo(-1)">⏮</button>
+      <button class="howto-ok" onclick="closeHowTo()">OK</button>
+      <button class="howto-arrow" id="howto-next" onclick="stepHowTo(1)">⏭</button>
+    </div>
+  </div>
+</div>
+
+<!-- МЯУДОКУ -->
+<div id="screen-miao" class="screen">
+  <div class="miao-top">
+    <button class="back-btn" onclick="leaveGame('miao')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#c97f0d" stroke-width="3"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="miao-pill cnt">
+      <div class="cat-head" id="miao-cat-pill"></div>
+      <span class="val" id="miao-counter">0/7</span>
+    </div>
+    <div class="miao-pill hearts" id="miao-lives">❤️❤️❤️</div>
+    <button class="back-btn" onclick="restartMiao()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#a85a8a" stroke-width="3"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+  <div class="miao-level" id="miao-level">Уровень 1</div>
+  <div class="miao-grid-wrap"><div class="miao-grid" id="miao-grid"></div></div>
+  <div class="miao-bottom">
+    <button class="miao-circle-btn" onclick="undoMiao()">
+      <div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg></div>
+      Отменить
+    </button>
+    <button class="miao-circle-btn" onclick="hintMiao()">
+      <div class="circ"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 00-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0012 2z"/></svg></div>
+      Подсказка
+    </button>
+  </div>
+</div>
+
+<!-- БЛОК БАСТ -->
+<div id="screen-block" class="screen">
+  <div class="miao-top">
+    <button class="back-btn" onclick="leaveGame('block')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#a85a8a" stroke-width="3"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="header-center"><div class="diff-label" id="bb-diff">СРЕДНИЙ</div><div class="level-label">БЛОК БАСТ</div></div>
+    <button class="back-btn" onclick="restartBlock()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#a85a8a" stroke-width="3"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+  <div class="game-top"><div class="stat-bubble">Счёт: <span id="bb-score" style="color:#8e44ad">0</span></div><div id="bb-combo">КОМБО x2 🔥</div></div>
+  <div id="bb-board"></div>
+  <div id="bb-tray"></div>
+  <div id="bb-actions">
+    <button class="bb-act bb-undo" onclick="undoBlock()">ОТМЕНИТЬ (<span id="bb-undoN">1</span>)</button>
+    <button class="bb-act bb-shuf" onclick="shuffleBlock()">ПЕРЕМЕШАТЬ (<span id="bb-shuffleN">1</span>)</button>
+    <button class="hint-btn" onclick="hintBlock()">💡</button>
+  </div>
+</div>
+
+<!-- СОВПАДЕНИЕ -->
+<div id="screen-sum10" class="screen">
+  <div class="miao-top">
+    <button class="back-btn" onclick="leaveGame('sum10')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="3"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="header-center"><div class="diff-label" id="sum-diff">СРЕДНИЙ</div><div class="level-label" id="sum-level">Уровень 1</div></div>
+    <button class="back-btn" onclick="restartSum10()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="3"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+  <div class="game-top">
+    <div class="stat-bubble">Счёт: <span id="sum-score" style="color:#27ae60">0</span></div>
+    <div class="stat-bubble">Ходы: <span id="sum-moves" style="color:#27ae60">0</span></div>
+  </div>
+  <div class="sum10-grid" id="sum10-grid"></div>
+  <div class="bottom-controls">
+    <button class="add-btn" id="sum-add-btn" onclick="addRowsSum10()">ДОБАВИТЬ (+3) · 1 🪙</button>
+    <button class="hint-btn" onclick="hintSum10()">💡</button>
+  </div>
+</div>
+
+<!-- СУДОКУ -->
+<div id="screen-sudoku" class="screen">
+  <div class="miao-top">
+    <button class="back-btn" onclick="leaveGame('sudoku')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6c5ce7" stroke-width="3"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="header-center"><div class="diff-label" id="su-diff">СРЕДНИЙ</div><div class="level-label" id="su-level">Уровень 1</div></div>
+    <button class="back-btn" onclick="restartSudoku()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6c5ce7" stroke-width="3"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+  <div class="game-top"><div class="stat-bubble">Ошибки: <span id="su-mistakes" style="color:#e74c3c">0</span></div></div>
+  <div class="sudoku-grid" id="sudoku-grid"></div>
+  <div class="sudoku-controls" id="sudoku-controls"></div>
+</div>
+
+<div id="modal" class="modal">
+  <div class="win-card">
+    <div id="modal-emoji" style="font-size:56px;margin-bottom:8px">🎉</div>
+    <h2 id="modal-title">Уровень пройден!</h2>
+    <p id="modal-text">Переходим на новый уровень...</p>
+    <button id="modal-btn" class="btn-main" onclick="closeModal()">OK</button>
+    <button id="modal-life-btn" class="btn-life" onclick="useExtraLife()">+1 ЖИЗНЬ</button>
+  </div>
+</div>
+
+<div id="gameover-modal">
+  <div class="go-card">
+    <div class="go-title" id="go-title">ИГРА ОКОНЧЕНА</div>
+    <div class="go-score-label">Очки</div>
+    <div class="go-score" id="go-score">0</div>
+    <div class="go-panel">
+      <div class="go-mode-row">
+        <span id="go-mode-text">СРЕДНИЙ</span>
+        <span class="go-mode-emoji" id="go-mode-emoji">😎</span>
+        <span>РЕЖИМ</span>
+      </div>
+      <div class="go-record"><span class="trophy">🏆</span> Лучшее за сегодня <span id="go-best-day">0</span></div>
+      <div class="go-record"><span class="trophy">🏆</span> Лучшее за неделю <span id="go-best-week">0</span></div>
+      <div class="go-record"><span class="trophy">🏆</span> Лучшее за всё время <span id="go-best-all">0</span></div>
+    </div>
+    <div class="go-actions">
+      <button class="go-home" onclick="goHomeFromOver()">🏠</button>
+      <button class="go-again" onclick="playAgainFromOver()">ИГРАТЬ СНОВА</button>
+    </div>
+  </div>
+</div>
+
+<div id="great-overlay"><div class="great-text">ОТЛИЧНО!</div></div>
+
+<div id="resume-modal">
+  <div class="resume-title">Продолжить предыдущую игру?</div>
+  <div class="resume-btns">
+    <button class="resume-btn restart" onclick="resumeChoice(false)">Перезапустить</button>
+    <button class="resume-btn cont" onclick="resumeChoice(true)">Продолжить</button>
+  </div>
+</div>
+
+<div id="bb-float"></div>
+
+</div>
+<script>
+/* ===== ХРАНИЛИЩЕ ===== */
+const store = {
+  get(k, def){ try{ const v = localStorage.getItem('og_' + k); return v === null ? def : JSON.parse(v); }catch(e){ return def; } },
+  set(k, v){ try{ localStorage.setItem('og_' + k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('og_' + k); }catch(e){} }
+};
+
+/* ===== ЗАГРУЗКА ===== */
+let loadP = 0, loadInt = null, loaderStarted = false;
+function startLoader(){
+  if(loaderStarted) return; loaderStarted = true;
+  loadInt = setInterval(() => {
+    loadP += Math.random() * 18;
+    if(loadP > 100) loadP = 100;
+    document.getElementById('load-bar-fill').style.width = loadP + '%';
+    document.getElementById('load-bar-fill').innerText = Math.floor(loadP) + '%';
+    if(loadP === 100){ clearInterval(loadInt); setTimeout(() => showScreen('screen-menu'), 350); }
+  }, 90);
+}
+let splashDone = false;
+function endSplash(){
+  if(splashDone) return; splashDone = true;
+  const el = document.getElementById('screen-splash');
+  if(!el){ startLoader(); return; }
+  el.classList.add('sp-out');
+  setTimeout(() => { el.remove(); startLoader(); }, 700);
+}
+(function initSplash(){
+  const rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sp = document.getElementById('screen-splash');
+  if(rm || !sp){ if(sp) sp.remove(); startLoader(); return; }
+  const box = document.getElementById('sp-stars');
+  for(let i = 0; i < 70; i++){
+    const st = document.createElement('div'); st.className = 'sp-star';
+    const sz = 1 + Math.random() * 2.4;
+    st.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;left:' + (Math.random() * 100) + '%;top:' + (Math.random() * 78) + '%;animation-delay:' + (Math.random() * 2.6) + 's';
+    box.appendChild(st);
+  }
+  setTimeout(endSplash, 6200);
+  sp.addEventListener('click', endSplash);
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+function openModal(title, text, emoji, btnText, btnAction, showLifeBtn){
+  document.getElementById('modal-title').innerText = title;
+  document.getElementById('modal-text').innerText = text;
+  document.getElementById('modal-emoji').innerText = emoji || '🎉';
+  const btn = document.getElementById('modal-btn');
+  btn.innerText = btnText || 'OK';
+  btn.onclick = btnAction || closeModal;
+  document.getElementById('modal-life-btn').style.display = showLifeBtn ? 'block' : 'none';
+  document.getElementById('modal').classList.add('show');
+}
+function openPrivacy(){ showScreen('screen-privacy'); }
+function showInDevelopment(){
+  openModal('В РАЗРАБОТКЕ', 'Игра скоро появится. Следите за обновлениями!', '🛠️', 'OK', closeModal);
+}
+
+/* ===== ЯЗЫК ===== */
+const LANGS = ['system','ru','tt','en'];
+const LNAMES = {system:'Система', ru:'Русский', tt:'Татарча', en:'English'};
+let langSetting = store.get('lang', 'system');
+function detectLang(){
+  if(langSetting !== 'system') return langSetting;
+  const l = (navigator.language || 'ru').toLowerCase();
+  if(l.startsWith('tt')) return 'tt';
+  if(l.startsWith('en')) return 'en';
+  return 'ru';
+}
+const I18N = {
+  ru:{settings:'НАСТРОЙКИ', volume:'Громкость', music:'Музыка', dark:'Тёмный режим', vibe:'Вибрация', ads:'Целевая реклама', lang:'Язык', promo:'Промокод', footer1:'Наши', footer2:'Условия', footer3:'и', footer4:'Политика конфиденциальности', play:'ИГРАТЬ', lvl:'Уровень', great:'ОТЛИЧНО!', goTitle:'ИГРА ОКОНЧЕНА', goPoints:'Очки', goToday:'Лучшее за сегодня', goWeek:'Лучшее за неделю', goAll:'Лучшее за всё время', goMode:'РЕЖИМ', goAgain:'ИГРАТЬ СНОВА', menuShop:'МАГАЗИН', hints:'Подсказки', lives:'Жизни', deals:'Акции', dev:'В РАЗРАБОТКЕ', devText:'Игра скоро появится. Следите за обновлениями!'},
+  tt:{settings:'КӨЙЛӘҮЛӘР', volume:'Тавыш', music:'Музыка', dark:'Караңгы режим', vibe:'Титрәү', ads:'Реклама', lang:'Тел', promo:'Промокод', footer1:'Безнең', footer2:'Шартлар', footer3:'һәм', footer4:'Конфиденциальлек сәясәте', play:'УЙНАУ', lvl:'Дәрәҗә', great:'ОТЛИЧНО!', goTitle:'УЕН ТӘМАМЛАНДЫ', goPoints:'Очколар', goToday:'Бүген иң яхшы', goWeek:'Атнада иң яхшы', goAll:'Барлык вакытта иң яхшы', goMode:'РЕЖИМ', goAgain:'КАБАТ УЙНАУ', menuShop:'КИБЕТ', hints:'Киңәшләр', lives:'Тормышлар', deals:'Акцияләр', dev:'ЭШЛӘНҮДӘ', devText:'Уен тиздән пәйда булачак!'},
+  en:{settings:'SETTINGS', volume:'Volume', music:'Music', dark:'Dark mode', vibe:'Vibration', ads:'Targeted ads', lang:'Language', promo:'Promo code', footer1:'Our', footer2:'Terms', footer3:'and', footer4:'Privacy Policy', play:'PLAY', lvl:'Level', great:'GREAT!', goTitle:'GAME OVER', goPoints:'Score', goToday:'Best today', goWeek:'Best this week', goAll:'Best all time', goMode:'MODE', goAgain:'PLAY AGAIN', menuShop:'SHOP', hints:'Hints', lives:'Lives', deals:'Deals', dev:'IN DEVELOPMENT', devText:'The game is coming soon!'}
+};
+function applyLang(){
+  const l = detectLang();
+  const t = I18N[l] || I18N.ru;
+  document.getElementById('set-title').innerText = t.settings;
+  document.getElementById('lbl-vol').innerText = t.volume;
+  document.getElementById('lbl-music').innerText = t.music;
+  document.getElementById('lbl-dark').innerText = t.dark;
+  document.getElementById('lbl-vibe').innerText = t.vibe;
+  document.getElementById('lbl-ads').innerText = t.ads;
+  document.getElementById('lbl-lang').innerText = t.lang;
+  document.getElementById('lbl-promo').innerText = t.promo;
+  document.getElementById('set-footer').innerHTML = t.footer1 + ' <a onclick="openPrivacy()">' + t.footer2 + '</a> ' + t.footer3 + ' <a onclick="openPrivacy()">' + t.footer4 + '</a>.';
+  document.querySelector('.play-btn-main').childNodes[0].nodeValue = t.play;
+  document.getElementById('go-title').innerText = t.goTitle;
+  document.querySelector('.go-score-label').innerText = t.goPoints;
+  document.getElementById('go-mode-text').innerText = t.goMode;
+  document.querySelectorAll('.go-record')[0].childNodes[1].nodeValue = ' ' + t.goToday + ' ';
+  document.querySelectorAll('.go-record')[1].childNodes[1].nodeValue = ' ' + t.goWeek + ' ';
+  document.querySelectorAll('.go-record')[2].childNodes[1].nodeValue = ' ' + t.goAll + ' ';
+  document.querySelector('.go-again').innerText = t.goAgain;
+  document.getElementById('lang-name').innerText = LNAMES[langSetting] || 'Система';
+  document.querySelectorAll('.shop-sub')[0].innerText = t.hints;
+  document.querySelectorAll('.shop-sub')[1].innerText = t.lives;
+  document.querySelectorAll('.shop-sub')[2].innerText = t.deals;
+}
+function cycleLang(){
+  const i = LANGS.indexOf(langSetting);
+  langSetting = LANGS[(i + 1) % LANGS.length];
+  store.set('lang', langSetting);
+  applyLang();
+}
+
+/* ===== ЭКОНОМИКА ===== */
+let coins = Number(store.get('coins', 0)) || 0;
+let hints = Number(store.get('hints', 3)); if(isNaN(hints)) hints = 3;
+let lives = Number(store.get('lives', 3)); if(isNaN(lives)) lives = 3;
+
+function updateCoinsUI(){
+  document.getElementById('menu-coins').innerText = coins;
+  document.getElementById('menu-hints').innerText = hints;
+  document.getElementById('menu-lives').innerText = lives;
+  document.getElementById('shop-coins').innerText = coins;
+}
+function addCoins(n){ coins += n; store.set('coins', coins); updateCoinsUI(); }
+function useHint(){
+  if(hints <= 0){ openModal('Нет подсказок!', 'Купи подсказки.', '💡', 'В МАГАЗИН', () => { closeModal(); openShop(); }); return false; }
+  hints--; store.set('hints', hints); updateCoinsUI();
+  return true;
+}
+function buyHint(count, cost){
+  if(coins < cost){ openModal('Недостаточно монет!', 'Нужно ещё ' + (cost - coins) + ' 🪙', '😕', 'OK', closeModal); return; }
+  coins -= cost; hints += count; store.set('coins', coins); store.set('hints', hints); updateCoinsUI();
+  openModal('Куплено!', '+' + count + ' подсказок', '🛒', 'OK', closeModal);
+}
+function buyLives(count, cost){
+  if(coins < cost){ openModal('Недостаточно монет!', 'Нужно ещё ' + (cost - coins) + ' 🪙', '😕', 'OK', closeModal); return; }
+  coins -= cost; lives += count; store.set('coins', coins); store.set('lives', lives); updateCoinsUI();
+  openModal('Куплено!', '+' + count + ' жизней', '❤️', 'OK', closeModal);
+}
+function buyBundle(){
+  if(coins < 30){ openModal('Недостаточно монет!', 'Нужно ещё ' + (30 - coins) + ' 🪙', '😕', 'OK', closeModal); return; }
+  coins -= 30; lives += 5; hints += 5; store.set('coins', coins); store.set('lives', lives); store.set('hints', hints);
+  updateCoinsUI(); openModal('Куплено!', '+5 ❤️ +5 💡', '🎁', 'OK', closeModal);
+}
+function useExtraLife(){
+  if(lives <= 0) return;
+  lives--; store.set('lives', lives); updateCoinsUI(); closeModal();
+  if(currentGame === 'miao'){ mLives = 1; renderMiao(); }
+  if(currentGame === 'sudoku'){ suMistakes = 0; renderSudoku(); }
+  if(currentGame === 'block'){ bbUndoN = Math.max(bbUndoN, 1); bbShuffleN = Math.max(bbShuffleN, 1); bbSlots = bbGenSlots(); bbRenderTray(); bbUpdateBtns(); }
+}
+
+/* ===== ПРОМОКОДЫ ===== */
+const PROMOS = {
+  'offlinegamesstart': {type:'hints', n:3},
+  'offlinegames2027': {type:'coins', n:27},
+  'offlinegamesVI': {type:'lives', n:6},
+  'offlinegamesnevyear': {type:'coins', n:30},
+  'of3000': {type:'coins', n:3000}
+};
+function applyPromo(){
+  const inp = document.getElementById('promo-input');
+  const code = (inp.value || '').trim().toLowerCase();
+  if(!code) return;
+  const used = store.get('usedPromos', []);
+  if(used.includes(code)){ openModal('Промокод уже использован', '', '❌', 'OK', closeModal); return; }
+  const p = PROMOS[code];
+  if(!p){ openModal('Неверный промокод', '', '❌', 'OK', closeModal); return; }
+  used.push(code); store.set('usedPromos', used);
+  if(p.type === 'hints'){ hints += p.n; store.set('hints', hints); updateCoinsUI(); openModal('Промокод активирован!', '+' + p.n + ' подсказок', '🎁', 'OK', closeModal); }
+  if(p.type === 'coins'){ coins += p.n; store.set('coins', coins); updateCoinsUI(); openModal('Промокод активирован!', '+' + p.n + ' монет', '🎁', 'OK', closeModal); }
+  if(p.type === 'lives'){ lives += p.n; store.set('lives', lives); updateCoinsUI(); openModal('Промокод активирован!', '+' + p.n + ' жизней', '🎁', 'OK', closeModal); }
+  inp.value = '';
+}
+
+/* ===== НАСТРОЙКИ + МУЗЫКА ===== */
+const settings = store.get('settings', {vol:100, music:true, dark:false, vibe:true, ads:false});
+function applySettings(){
+  document.body.classList.toggle('dark', settings.dark);
+  document.getElementById('tog-music').classList.toggle('on', settings.music);
+  document.getElementById('tog-dark').classList.toggle('on', settings.dark);
+  document.getElementById('tog-vibe').classList.toggle('on', settings.vibe);
+  document.getElementById('tog-ads').classList.toggle('on', settings.ads);
+  document.getElementById('vol-fill').style.width = settings.vol + '%';
+  document.getElementById('vol-thumb').style.left = settings.vol + '%';
+}
+function openSettings(){ applySettings(); showScreen('screen-settings'); }
+function setSlider(key, val){
+  settings[key] = parseInt(val); store.set('settings', settings);
+  document.getElementById(key + '-fill').style.width = val + '%';
+  document.getElementById(key + '-thumb').style.left = val + '%';
+  if(key === 'vol' && audioGain) audioGain.gain.value = Math.max(0.08, settings.vol / 90);
+}
+function toggleSetting(key, el){
+  settings[key] = !settings[key]; store.set('settings', settings);
+  el.classList.toggle('on', settings[key]);
+  if(key === 'dark') document.body.classList.toggle('dark', settings.dark);
+  if(key === 'music'){ settings.music ? unlockAudio() : stopMusic(); }
+  if(key === 'vibe' && settings.vibe && navigator.vibrate) navigator.vibrate(10);
+}
+
+let audioCtx = null, audioGain = null, musicTimer = null;
+function startMusic(){
+  if(!settings.music) return;
+  if(!audioCtx){
+    try{
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioGain = audioCtx.createGain();
+      audioGain.gain.value = Math.max(0.08, settings.vol / 90);
+      audioGain.connect(audioCtx.destination);
+    }catch(e){ return; }
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  if(musicTimer) return;
+  const melody = [261.63, 329.63, 392.00, 329.63, 440.00, 392.00, 329.63, 261.63];
+  const bass = [130.81, 130.81, 196.00, 196.00, 220.00, 220.00, 130.81, 130.81];
+  let step = 0;
+  function playNote(){
+    if(!audioCtx || !settings.music) return;
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = melody[step % melody.length];
+    g.gain.value = 0.14;
+    osc.connect(g); g.connect(audioGain);
+    osc.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.7);
+    osc.stop(audioCtx.currentTime + 0.75);
+    const b = audioCtx.createOscillator();
+    const bg = audioCtx.createGain();
+    b.type = 'sine';
+    b.frequency.value = bass[step % bass.length];
+    bg.gain.value = 0.09;
+    b.connect(bg); bg.connect(audioGain);
+    b.start();
+    bg.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.8);
+    b.stop(audioCtx.currentTime + 0.85);
+    step++;
+  }
+  playNote();
+  musicTimer = setInterval(playNote, 700);
+}
+function stopMusic(){
+  if(musicTimer){ clearInterval(musicTimer); musicTimer = null; }
+  if(audioCtx){ try{ audioCtx.close(); }catch(e){} audioCtx = null; audioGain = null; }
+}
+function unlockAudio(){
+  if(!audioCtx){
+    try{
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioGain = audioCtx.createGain();
+      audioGain.gain.value = Math.max(0.08, settings.vol / 90);
+      audioGain.connect(audioCtx.destination);
+    }catch(e){}
+  }
+  if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if(settings.music) startMusic();
+}
+document.addEventListener('pointerdown', unlockAudio, {once:true});
+document.addEventListener('touchstart', unlockAudio, {once:true, passive:true});
+document.addEventListener('click', unlockAudio, {once:true});
+
+function openShop(){ updateCoinsUI(); showScreen('screen-shop'); }
+function hideFallback(img){ const fb = img.parentElement.querySelector('.fallback'); if(fb) fb.style.display = 'none'; img.style.display = 'block'; }
+function showFallback(img){ img.style.display = 'none'; const fb = img.parentElement.querySelector('.fallback'); if(fb) fb.style.display = 'flex'; }
+
+/* ===== ОБЩЕЕ ===== */
+let currentGame = '';
+let currentDiff = 2;
+const DIFF_MAX = {1:99, 2:100, 3:101};
+const DIFF_LABEL = {1:'ЛЁГКИЙ', 2:'СРЕДНИЙ', 3:'СЛОЖНЫЙ'};
+const GAME_POSTERS = {
+  miao:   {title:'PETDOKU', color:'#5a3e5c', img:'miao.png'},
+  block:  {title:'БЛОК БАСТ', color:'#2d2843', img:'block.png'},
+  sum10:  {title:'СОВПАДЕНИЕ ЧИСЕЛ', color:'#00a8c6', img:'sum.png'},
+  sudoku: {title:'СУДОКУ', color:'#6c5ce7', img:'sudoku.png'}
+};
+
+function getCatSVG(){
+  return `<svg viewBox="0 0 100 100">
+    <path d="M25 36 L18 14 L42 26 Z" fill="#3a3a3a"/>
+    <path d="M75 36 L82 14 L58 26 Z" fill="#3a3a3a"/>
+    <path d="M27 34 L22 20 L38 28 Z" fill="#ffb6c1"/>
+    <path d="M73 34 L78 20 L62 28 Z" fill="#ffb6c1"/>
+    <ellipse cx="50" cy="56" rx="32" ry="28" fill="#fff" stroke="#d0d0d0" stroke-width="2"/>
+    <path d="M18 50 Q50 38 82 50 Q50 62 18 50Z" fill="#3a3a3a"/>
+    <ellipse cx="50" cy="66" rx="15" ry="11" fill="#fff"/>
+    <circle cx="36" cy="54" r="5" fill="#2c3e50"/>
+    <circle cx="64" cy="54" r="5" fill="#2c3e50"/>
+    <circle cx="37.5" cy="52.5" r="1.6" fill="#fff"/>
+    <circle cx="65.5" cy="52.5" r="1.6" fill="#fff"/>
+    <path d="M50 62 L46 66 L54 66 Z" fill="#ff8fa3"/>
+    <path d="M50 66 Q46 72 42 68" stroke="#2c3e50" stroke-width="2" fill="none"/>
+    <path d="M50 66 Q54 72 58 68" stroke="#2c3e50" stroke-width="2" fill="none"/>
+    <line x1="20" y1="62" x2="6" y2="58" stroke="#2c3e50" stroke-width="2"/>
+    <line x1="20" y1="66" x2="6" y2="68" stroke="#2c3e50" stroke-width="2"/>
+    <line x1="80" y1="62" x2="94" y2="58" stroke="#2c3e50" stroke-width="2"/>
+    <line x1="80" y1="66" x2="94" y2="68" stroke="#2c3e50" stroke-width="2"/>
+  </svg>`;
+}
+function getEmojiSVG(m){
+  if(m === 'happy') return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f1c40f"/><circle cx="35" cy="40" r="6" fill="#2c3e50"/><circle cx="65" cy="40" r="6" fill="#2c3e50"/><path d="M32 64 Q50 80 68 64" stroke="#2c3e50" stroke-width="6" fill="none"/></svg>`;
+  if(m === 'cool') return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f1c40f"/><rect x="20" y="34" width="26" height="16" rx="6" fill="#2c3e50"/><rect x="54" y="34" width="26" height="16" rx="6" fill="#2c3e50"/><path d="M46 40 L54 40" stroke="#2c3e50" stroke-width="6"/><path d="M38 66 Q50 76 62 66" stroke="#2c3e50" stroke-width="6" fill="none"/></svg>`;
+  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f39c12"/><path d="M24 36 L46 44" stroke="#2c3e50" stroke-width="6"/><path d="M76 36 L54 44" stroke="#2c3e50" stroke-width="6"/><circle cx="36" cy="48" r="6" fill="#2c3e50"/><circle cx="64" cy="48" r="6" fill="#2c3e50"/><path d="M38 70 Q50 58 62 70" stroke="#2c3e50" stroke-width="6" fill="none"/></svg>`;
+}
+document.getElementById('preview-cat-big').innerHTML = getCatSVG();
+
+function catImg(idx){
+  const n = (typeof idx === 'number' && idx > 0) ? ((idx % 8) + 1) : 1;
+  return `<img src="cat${n}.png" onerror="this.onerror=null;this.outerHTML=window.__catFallback()" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none">`;
+}
+window.__catFallback = function(){ return getCatSVG(); };
+document.getElementById('miao-cat-pill').innerHTML =
+  `<img src="cat-head.png" onerror="this.onerror=null;this.parentElement.innerHTML=window.__catFallback();" style="width:100%;height:100%;object-fit:cover;display:block">`;
+
+function goToDifficulty(game){
+  currentGame = game;
+  showScreen('screen-difficulty');
+  const meta = GAME_POSTERS[game];
+  document.getElementById('diff-game-name').innerText = meta.title;
+  document.getElementById('rules-banner').style.backgroundImage = `url("${meta.img}")`;
+  document.getElementById('rules-banner').style.backgroundColor = meta.color;
+  const r = document.getElementById('diff-rules');
+  if(game === 'miao') r.innerText = 'Решите головоломку, разместив по одному питомцу в каждом столбце и каждой строке и по одному на каждый цвет.';
+  else if(game === 'block') r.innerText = 'Перетаскивайте фигуры на поле и собирайте полные ряды и столбцы — они сгорают и приносят очки. Когда ни одна фигура не помещается — игра окончена!';
+  else if(game === 'sum10') r.innerText = 'Соединяйте пары одинаковых чисел или сумма которых равна 10.';
+  else r.innerText = 'Заполните клетки цифрами 1–9 без повторений в строке, столбце и блоке 3×3.';
+  document.getElementById('diff-slider').value = 50;
+  handleSlider(50);
+}
+function updatePlayLevelSub(){
+  const lvlMap = {miao:mLevels, sum10:sLevels, sudoku:suLevels};
+  const m = lvlMap[currentGame];
+  document.getElementById('play-lvl-sub').innerText = currentGame === 'block' ? 'Свободный режим' : 'Уровень ' + (m ? m[currentDiff] : 1) + (currentGame === 'miao' && m ? ' · ' + miaoTierInfo(m[currentDiff], currentDiff).label : '');
+}
+function handleSlider(val){
+  const thumb = document.getElementById('slider-thumb');
+  const fill = document.getElementById('slider-fill');
+  const emoji = document.getElementById('diff-emoji');
+  const title = document.getElementById('diff-title');
+  thumb.style.left = val + '%';
+  fill.style.width = val + '%';
+  if(val < 33){ currentDiff = 1; emoji.innerHTML = getEmojiSVG('happy'); title.innerText = 'ЛЁГКИЙ'; title.style.color = '#27ae60'; thumb.style.borderColor = '#27ae60'; }
+  else if(val < 66){ currentDiff = 2; emoji.innerHTML = getEmojiSVG('cool'); title.innerText = 'СРЕДНИЙ'; title.style.color = '#f5a623'; thumb.style.borderColor = '#f5a623'; }
+  else { currentDiff = 3; emoji.innerHTML = getEmojiSVG('angry'); title.innerText = 'СЛОЖНЫЙ'; title.style.color = '#e74c3c'; thumb.style.borderColor = '#e74c3c'; }
+  updatePlayLevelSub();
+}
+
+/* ===== КАК ИГРАТЬ ===== */
+let howtoSteps = [], howtoStep = 0;
+function buildHowToSteps(){
+  if(currentGame === 'miao'){
+    return [
+      {img:`<div style="display:flex;gap:10px">${getCatSVG()}${getCatSVG()}</div>`, text:'На каждый цвет — 1 кошка'},
+      {img:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">${'<div style="width:32px;height:32px;background:#4fd1c5;border-radius:6px"></div>'.repeat(9)}</div>`, text:'В каждой строке и столбце — 1 кошка'},
+      {img:`<div style="font-size:44px">🐱✕🐱</div>`, text:'Кошки не могут соприкасаться'}
+    ];
+  }
+  if(currentGame === 'block'){
+    return [
+      {img:`<div style="display:flex;gap:8px"><div class="bb-pv" style="grid-template-columns:repeat(2,30px)"><div class="bc0" style="width:30px;height:30px"></div><div class="bc0" style="width:30px;height:30px"></div><div class="bc0" style="width:30px;height:30px"></div><div class="bc0" style="width:30px;height:30px"></div></div><div class="bb-pv" style="grid-template-columns:repeat(3,20px)"><div class="bc1" style="width:20px;height:20px"></div><div class="bc1" style="width:20px;height:20px"></div><div class="bc1" style="width:20px;height:20px"></div><div class="bc1" style="width:20px;height:20px"></div><div class="bc1" style="width:20px;height:20px"></div><div class="bc1" style="width:20px;height:20px"></div><div class="bc1" style="width:20px;height:20px"></div><div class="bc1" style="width:20px;height:20px"></div><div class="bc1" style="width:20px;height:20px"></div></div></div>`, text:'Возьмите фигуру внизу и перетащите её на поле.'},
+      {img:`<div style="display:grid;grid-template-columns:repeat(4,22px);gap:2px"><div class="bc2" style="width:22px;height:22px"></div><div class="bc2" style="width:22px;height:22px"></div><div class="bc2" style="width:22px;height:22px"></div><div class="bc2" style="width:22px;height:22px"></div><div style="width:22px;height:22px"></div><div style="width:22px;height:22px"></div><div style="width:22px;height:22px"></div><div style="width:22px;height:22px"></div><div class="bc2" style="width:22px;height:22px"></div><div class="bc2" style="width:22px;height:22px"></div><div class="bc2" style="width:22px;height:22px"></div><div class="bc2" style="width:22px;height:22px"></div><div style="width:22px;height:22px"></div><div style="width:22px;height:22px"></div><div style="width:22px;height:22px"></div><div style="width:22px;height:22px"></div></div>`, text:'Заполнили ряд или столбец целиком — он сгорает, +10 очков за линию.'},
+      {img:`<div style="display:flex;gap:8px"><div style="font-size:34px">💡</div><div style="font-size:34px">🔄</div><div style="font-size:34px">↩️</div></div>`, text:'Подсказка куплена в магазине, перемешать и отмена — бесплатно по одному разу.'}
+    ];
+  }
+  if(currentGame === 'sum10'){
+    return [
+      {img:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px"><div style="width:34px;height:34px;background:#fff;border:1px solid #ccc;display:flex;justify-content:center;align-items:center;font-weight:900">9</div><div style="width:34px;height:34px;background:#3498db;color:#fff;display:flex;justify-content:center;align-items:center;font-weight:900;border-radius:5px">1</div><div style="width:34px;height:34px;background:#fff;border:1px solid #ccc;display:flex;justify-content:center;align-items:center;font-weight:900">2</div></div>`, text:'Соедините числа парами, чтобы убрать их с доски.'},
+      {img:`<div style="font-size:44px">9 + 1 = 10</div>`, text:'Пара допустима, если это два одинаковых числа или их сумма равна 10.'}
+    ];
+  }
+  return [
+    {img:`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px"><div style="width:26px;height:26px;background:#fff;border:1px solid #ccc;display:flex;justify-content:center;align-items:center;font-weight:900;font-size:13px">5</div><div style="width:26px;height:26px;background:#fff;border:1px solid #ccc;display:flex;justify-content:center;align-items:center;font-weight:900;font-size:13px">3</div><div style="width:26px;height:26px;background:#fff;border:1px solid #ccc;display:flex;justify-content:center;align-items:center;font-weight:900;font-size:13px">4</div></div>`, text:'Заполните свободные клетки цифрами от 1 до 9.'},
+    {img:`<div style="font-size:44px">1–9</div>`, text:'Без повторений в каждой строке, столбце и блоке 3×3.'}
+  ];
+}
+function openHowTo(){
+  howtoSteps = buildHowToSteps();
+  howtoStep = 0;
+  renderHowTo();
+  document.getElementById('howto-modal').classList.add('show');
+}
+function renderHowTo(){
+  const s = howtoSteps[howtoStep];
+  document.getElementById('howto-img').innerHTML = s.img;
+  document.getElementById('howto-text').innerText = s.text;
+  document.getElementById('howto-nav').innerHTML = howtoSteps.map((_, i) => `<div class="howto-dot ${i === howtoStep ? 'on' : ''}"></div>`).join('');
+  document.getElementById('howto-prev').disabled = howtoStep === 0;
+  document.getElementById('howto-next').disabled = howtoStep === howtoSteps.length - 1;
+}
+function stepHowTo(d){ howtoStep = Math.max(0, Math.min(howtoSteps.length - 1, howtoStep + d)); renderHowTo(); }
+function closeHowTo(){ document.getElementById('howto-modal').classList.remove('show'); }
+
+/* ===== ПРОГРЕСС ===== */
+function saveProgressState(game, data){ store.set('state_' + game, data); }
+function clearProgressState(game){ store.del('state_' + game); }
+function hasProgressState(game){
+  const s = store.get('state_' + game, null);
+  return s && s.diff === currentDiff && s.active;
+}
+let resumeCallback = null;
+function askResume(contFn, restartFn){
+  document.getElementById('resume-modal').classList.add('show');
+  resumeCallback = (cont) => {
+    document.getElementById('resume-modal').classList.remove('show');
+    if(cont) contFn(); else restartFn();
+  };
+}
+function resumeChoice(cont){ if(resumeCallback) resumeCallback(cont); resumeCallback = null; }
+
+function startSelectedGame(){
+  const saved = store.get('state_' + currentGame, null);
+  const savedOK = saved && saved.diff === currentDiff && saved.active;
+
+  const launchRestore = () => {
+    if(currentGame === 'miao') showScreen('screen-miao');
+    if(currentGame === 'block') showScreen('screen-block');
+    if(currentGame === 'sum10') showScreen('screen-sum10');
+    if(currentGame === 'sudoku') showScreen('screen-sudoku');
+    restoreGameState(currentGame);
+  };
+
+  const launchFresh = () => {
+    if(currentGame === 'miao'){ showScreen('screen-miao'); initMiao(); }
+    if(currentGame === 'block'){ showScreen('screen-block'); initBlock(); }
+    if(currentGame === 'sum10'){ showScreen('screen-sum10'); initSum10(); }
+    if(currentGame === 'sudoku'){ showScreen('screen-sudoku'); initSudoku(); }
+  };
+
+  const restart = () => {
+    clearProgressState(currentGame);
+    launchFresh();
+  };
+
+  if(savedOK) askResume(launchRestore, restart);
+  else launchFresh();
+}
+
+function restoreGameState(game){
+  const s = store.get('state_' + game, null);
+  if(!s || !s.active) return;
+
+  if(game === 'miao'){
+    const n = s.size || 0;
+    const ok = n > 0 && Array.isArray(s.colors) && s.colors.length === n &&
+      Array.isArray(s.zones) && s.zones.length === n && s.zones.every(row => Array.isArray(row) && row.length === n) &&
+      Array.isArray(s.grid) && s.grid.length === n && s.grid.every(row => Array.isArray(row) && row.length === n);
+    if(!ok){ clearProgressState('miao'); initMiao(); return; }
+    const tierNow = miaoTierInfo(mLevels[currentDiff], currentDiff);
+    if(n !== tierNow.size){ clearProgressState('miao'); initMiao(); return; }
+    M_SIZE = n;
+    ZONE_COLORS = s.colors;
+    ZONES = s.zones;
+    mGrid = s.grid;
+    mPlaced = s.placed;
+    mLives = s.lives;
+    MIAO_LIVES_MAX = Math.max(mLives, tierNow.lives);
+    mHistory = s.history || [];
+    if(typeof miaoSolve !== 'function' || !miaoSolve(mGrid)){
+      clearProgressState('miao'); initMiao(); return;
+    }
+    renderMiao();
+  }
+  if(game === 'block'){
+    const n = s.size || 0;
+    const ok = n > 0 && Array.isArray(s.grid) && s.grid.length === n &&
+      s.grid.every(row => Array.isArray(row) && row.length === n) && Array.isArray(s.slots);
+    if(!ok){ clearProgressState('block'); initBlock(); return; }
+    bbSize = s.size;
+    bbBoard = s.grid;
+    bbScore = s.score;
+    bbUndoN = s.undoN; bbShuffleN = s.shuffleN;
+    bbUndoSnap = s.undoSnap || null;
+    bbCombo = s.combo || 0;
+    bbSlots = s.slots.map(x => ({piece:{cells:x.piece.cells, h:x.piece.h, w:x.piece.w}, color:x.color, used:x.used}));
+    document.getElementById('bb-diff').innerText = DIFF_LABEL[currentDiff];
+    bbRenderBoard(); bbRenderTray(); bbUpdateBtns();
+    bbUpdateScore();
+    if(bbCombo >= 2) bbShowCombo(); else bbHideCombo();
+  }
+  if(game === 'sum10'){
+    sGrid = s.grid;
+    sScore = s.score;
+    sMoves = s.moves;
+    sSelected = null;
+    renderSum10();
+    document.getElementById('sum-score').innerText = sScore;
+    document.getElementById('sum-moves').innerText = sMoves;
+  }
+  if(game === 'sudoku'){
+    suGrid = s.grid;
+    suFixed = s.fixed;
+    suMistakes = s.mistakes;
+    suSelected = null;
+    renderSudoku();
+    document.getElementById('su-mistakes').innerText = suMistakes;
+  }
+}
+
+function persistCurrentGame(){
+  if(!currentGame) return;
+  if(currentGame === 'miao' && mLives > 0){
+    saveProgressState('miao', {active:true, diff:currentDiff, grid:mGrid, placed:mPlaced, lives:mLives, history:mHistory, zones:ZONES, size:M_SIZE, colors:ZONE_COLORS});
+  }
+  if(currentGame === 'block' && typeof bbBoard !== 'undefined' && bbBoard && bbScore >= 0 && !bbGameOverFlag){
+    saveProgressState('block', {active:true, diff:currentDiff, size:bbSize, grid:bbBoard, score:bbScore, combo:bbCombo, undoN:bbUndoN, shuffleN:bbShuffleN, undoSnap:bbUndoSnap, slots:bbSlots.map(x => ({piece:{cells:x.piece.cells, h:x.piece.h, w:x.piece.w}, color:x.color, used:x.used}))});
+  }
+  if(currentGame === 'sum10'){
+    saveProgressState('sum10', {active:true, diff:currentDiff, grid:sGrid, score:sScore, moves:sMoves});
+  }
+  if(currentGame === 'sudoku'){
+    saveProgressState('sudoku', {active:true, diff:currentDiff, grid:suGrid, fixed:suFixed, mistakes:suMistakes});
+  }
+}
+function leaveGame(game){ persistCurrentGame(); showScreen('screen-menu'); }
+document.addEventListener('visibilitychange', () => { if(document.hidden) persistCurrentGame(); });
+window.addEventListener('beforeunload', persistCurrentGame);
+
+/* ===== GAME OVER ===== */
+function showGameOver(score, mode){
+  const day = new Date().toISOString().slice(0,10);
+  const week = (() => { const d = new Date(); const onejan = new Date(d.getFullYear(),0,1); const wk = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7); return d.getFullYear() + '-W' + wk; })();
+  const bestDayKey = 'bestDay_' + day, bestWeekKey = 'bestWeek_' + week, bestAllKey = 'bestAll_' + currentGame + '_' + currentDiff;
+  const bestDay = store.get(bestDayKey, 0), bestWeek = store.get(bestWeekKey, 0), bestAll = store.get(bestAllKey, 0);
+  if(score > bestDay) store.set(bestDayKey, score);
+  if(score > bestWeek) store.set(bestWeekKey, score);
+  if(score > bestAll) store.set(bestAllKey, score);
+  document.getElementById('go-score').innerText = score;
+  document.getElementById('go-best-day').innerText = Math.max(score, bestDay);
+  document.getElementById('go-best-week').innerText = Math.max(score, bestWeek);
+  document.getElementById('go-best-all').innerText = Math.max(score, bestAll);
+  document.getElementById('go-mode-emoji').innerHTML = mode === 1 ? getEmojiSVG('happy') : mode === 2 ? getEmojiSVG('cool') : getEmojiSVG('angry');
+  document.getElementById('go-mode-text').innerText = DIFF_LABEL[currentDiff];
+  document.getElementById('gameover-modal').classList.add('show');
+}
+function goHomeFromOver(){ document.getElementById('gameover-modal').classList.remove('show'); showScreen('screen-menu'); }
+function playAgainFromOver(){
+  document.getElementById('gameover-modal').classList.remove('show');
+  if(currentGame === 'miao') initMiao();
+  else if(currentGame === 'block') initBlock();
+  else if(currentGame === 'sum10') initSum10();
+  else if(currentGame === 'sudoku') initSudoku();
+}
+
+/* ===== "ОТЛИЧНО!" ===== */
+function showGreat(callback){
+  const ov = document.getElementById('great-overlay');
+  ov.innerHTML = '<div class="great-text">ОТЛИЧНО!</div>';
+  for(let i = 0; i < 5; i++){
+    const sp = document.createElement('div');
+    sp.className = 'great-spark';
+    sp.innerText = '✨';
+    sp.style.left = (20 + Math.random() * 60) + '%';
+    sp.style.top = (20 + Math.random() * 60) + '%';
+    sp.style.animationDelay = (Math.random() * 0.3) + 's';
+    ov.appendChild(sp);
+  }
+  ov.classList.add('show');
+  setTimeout(() => { ov.classList.remove('show'); if(callback) callback(); }, 900);
+}
+
+/* ===== МЯУДОКУ ===== */
+const MIAO_PALETTE = ['#f6e05e','#fc8181','#68d391','#4fd1c5','#63b3ed','#b794f4','#f6ad55','#ff6b81'];
+const MIAO_TIER_LABELS = {1:['ОЧЕНЬ ЛЁГКИЙ','ЛЁГКИЙ','СРЕДНИЙ'], 2:['СРЕДНИЙ','НОРМАЛЬНЫЙ','ТЯЖЁЛЫЙ'], 3:['ТЯЖЁЛЫЙ','СЛОЖНЫЙ','ОЧЕНЬ СЛОЖНЫЙ']};
+const MIAO_TIER_SIZE = {1:[5,6,6], 2:[7,7,8], 3:[8,8,8]};
+const MIAO_TIER_LIVES = {1:[3,3,3], 2:[3,3,3], 3:[3,3,3]};
+let M_SIZE = 6, ZONE_COLORS = [], ZONES = [], mGrid = [], mHistory = [], mPlaced = 0, mLives = 3;
+let MIAO_LIVES_MAX = 3;
+let mLevels = store.get('mLevels', {1:1, 2:1, 3:1}), mLongTimer = null;
+function miaoTierInfo(lvl, diff){
+  const maxLvl = DIFF_MAX[diff], span = Math.ceil(maxLvl / 3);
+  const tier = Math.min(2, Math.floor((Math.max(1, lvl) - 1) / span));
+  return {tier: tier, label: MIAO_TIER_LABELS[diff][tier], size: MIAO_TIER_SIZE[diff][tier], lives: MIAO_TIER_LIVES[diff][tier]};
+}
+let mSuppressClick = false;
+let mFailLock = {r:-1, c:-1, t:0};
+
+/* Решение строится ПЕРВЫМ: случайная расстановка котов (по одному в ряду,
+   столбце и цвете, без касаний), затем зоны выращиваются вокруг готовых котов. */
+function buildCatArrangement(n){
+  const cols = Array(n).fill(-1);
+  function place(r){
+    if(r === n) return true;
+    const start = Math.floor(Math.random() * n);
+    for(let k = 0; k < n; k++){
+      const c = (start + k) % n;
+      if(cols.indexOf(c) !== -1) continue;
+      if(r > 0 && Math.abs(cols[r-1] - c) <= 1) continue;
+      cols[r] = c;
+      if(place(r + 1)) return true;
+      cols[r] = -1;
+    }
+    return false;
+  }
+  return place(0) ? cols.slice() : null;
+}
+
+function growZonesFromCats(n, cats){
+  const zones = Array.from({length:n}, () => Array(n).fill(-1));
+  const frontier = [];
+  for(let r = 0; r < n; r++){ zones[r][cats[r]] = r; frontier.push([r, cats[r]]); }
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  let filled = n, guard = 0;
+  while(filled < n * n && guard < 200000){
+    guard++;
+    const [r, c] = frontier[Math.floor(Math.random() * frontier.length)];
+    const d = dirs[Math.floor(Math.random() * 4)];
+    const nr = r + d[0], nc = c + d[1];
+    if(nr >= 0 && nr < n && nc >= 0 && nc < n && zones[nr][nc] === -1){
+      zones[nr][nc] = zones[r][c];
+      frontier.push([nr, nc]);
+      filled++;
+    }
+  }
+  let holeGuard = 0;
+  while(filled < n * n && holeGuard < 5000){
+    holeGuard++;
+    for(let r = 0; r < n; r++) for(let c = 0; c < n; c++){
+      if(zones[r][c] === -1){
+        for(const [dr, dc] of dirs){
+          const nr = r + dr, nc = c + dc;
+          if(nr >= 0 && nr < n && nc >= 0 && nc < n && zones[nr][nc] !== -1){
+            zones[r][c] = zones[nr][nc]; filled++; break;
+          }
+        }
+      }
+    }
+  }
+  return zones;
+}
+
+/* Решатель: существует ли полное решение с учётом уже стоящих котов.
+   Ничего не знает о крестиках — заметки игрока на решение не влияют. */
+function miaoSolve(grid){
+  const n = M_SIZE;
+  const colUsed = Array(n).fill(false), zoneUsed = Array(n).fill(false);
+  const fixed = Array(n).fill(-1);
+  for(let r = 0; r < n; r++) for(let c = 0; c < n; c++){
+    if(grid[r][c] === 1){
+      const z = ZONES[r][c];
+      if(colUsed[c] || zoneUsed[z]) return null;
+      colUsed[c] = true; zoneUsed[z] = true; fixed[r] = c;
+    }
+  }
+  for(let r = 1; r < n; r++){
+    if(fixed[r] !== -1 && fixed[r-1] !== -1 && Math.abs(fixed[r] - fixed[r-1]) <= 1) return null;
+  }
+  function place(r){
+    if(r === n) return true;
+    if(fixed[r] !== -1) return place(r + 1);
+    const prev = fixed[r-1];
+    for(let c = 0; c < n; c++){
+      if(colUsed[c]) continue;
+      if(r > 0 && prev !== -1 && Math.abs(prev - c) <= 1) continue;
+      const z = ZONES[r][c];
+      if(zoneUsed[z]) continue;
+      colUsed[c] = true; zoneUsed[z] = true; fixed[r] = c;
+      if(place(r + 1)) return true;
+      colUsed[c] = false; zoneUsed[z] = false; fixed[r] = -1;
+    }
+    return false;
+  }
+  return place(0) ? fixed.slice() : null;
+}
+
+function initMiao(){
+  const info = miaoTierInfo(mLevels[currentDiff], currentDiff);
+  M_SIZE = info.size;
+  MIAO_LIVES_MAX = info.lives;
+  ZONE_COLORS = MIAO_PALETTE.slice(0, M_SIZE);
+  let cats = null, guard = 0;
+  do{ cats = buildCatArrangement(M_SIZE); guard++; } while(!cats && guard < 200);
+  if(!cats) cats = Array.from({length:M_SIZE}, (_, r) => r);
+  ZONES = growZonesFromCats(M_SIZE, cats);
+  mGrid = Array.from({length:M_SIZE}, () => Array(M_SIZE).fill(0));
+  mHistory = []; mPlaced = 0; mLives = MIAO_LIVES_MAX;
+  renderMiao();
+}
+function restartMiao(){ clearProgressState('miao'); initMiao(); }
+function renderMiao(){
+  const gridEl = document.getElementById('miao-grid');
+  gridEl.style.gridTemplateColumns = `repeat(${M_SIZE}, 1fr)`;
+  gridEl.innerHTML = '';
+  for(let r = 0; r < M_SIZE; r++) for(let c = 0; c < M_SIZE; c++){
+    const cell = document.createElement('div');
+    cell.className = 'm-cell';
+    cell.style.backgroundColor = ZONE_COLORS[ZONES[r][c]];
+    if(mGrid[r][c] === 1){ cell.classList.add('cat'); cell.innerHTML = catImg(ZONES[r][c]); }
+    else if(mGrid[r][c] === 2) cell.classList.add('cross');
+    cell.onclick = () => clickMiao(r, c);
+    cell.oncontextmenu = (e) => { e.preventDefault(); if(!mSuppressClick) tryPlaceCat(r, c); };
+    cell.addEventListener('touchstart', () => {
+      mLongTimer = setTimeout(() => {
+        mLongTimer = null;
+        mSuppressClick = true;
+        tryPlaceCat(r, c);
+        setTimeout(() => { mSuppressClick = false; }, 400);
+      }, 450);
+    }, {passive:true});
+    cell.addEventListener('touchend', () => { if(mLongTimer){ clearTimeout(mLongTimer); mLongTimer = null; } }, {passive:true});
+    cell.addEventListener('touchmove', () => { if(mLongTimer){ clearTimeout(mLongTimer); mLongTimer = null; } }, {passive:true});
+    gridEl.appendChild(cell);
+  }
+  document.getElementById('miao-counter').innerText = `${mPlaced}/${M_SIZE}`;
+  const lvlEl = document.getElementById('miao-level');
+  if(lvlEl){
+    const info = miaoTierInfo(mLevels[currentDiff], currentDiff);
+    lvlEl.innerText = 'Уровень ' + mLevels[currentDiff] + '/' + DIFF_MAX[currentDiff] + ' · ' + info.label;
+  }
+  document.getElementById('miao-lives').innerText = '❤️'.repeat(Math.max(0, mLives)) + '🖤'.repeat(Math.max(0, MIAO_LIVES_MAX - mLives));
+}
+function clickMiao(r, c){
+  if(mSuppressClick) return;
+  if(mLives <= 0) return;
+  if(mGrid[r][c] === 1){ mGrid[r][c] = 0; mPlaced--; mHistory.push({r, c, old:1}); renderMiao(); return; }
+  if(mGrid[r][c] === 2){ mGrid[r][c] = 0; mHistory.push({r, c, old:2}); }
+  else { mGrid[r][c] = 2; mHistory.push({r, c, old:0}); }
+  renderMiao();
+}
+function tryPlaceCat(r, c){
+  if(mLives <= 0 || mGrid[r][c] === 1) return;
+  const now = Date.now();
+  if(mFailLock.r === r && mFailLock.c === c && now - mFailLock.t < 1200) return;
+  if(isValidMiao(r, c)){
+    mGrid[r][c] = 1; mPlaced++; mHistory.push({r, c, old:0});
+    const test = miaoSolve(mGrid);
+    if(!test){
+      mGrid[r][c] = 0; mPlaced--; mHistory.pop();
+      mFailLock = {r, c, t: now};
+      failMiao(r, c);
+      return;
+    }
+    renderMiao(); checkMiaoWin();
+  } else {
+    mFailLock = {r, c, t: now};
+    failMiao(r, c);
+  }
+}
+function failMiao(r, c){
+  mLives = Math.max(0, mLives - 1);
+  const el = document.getElementById('miao-grid').children[r * M_SIZE + c];
+  if(el){ el.classList.add('wrong'); setTimeout(() => el.classList.remove('wrong'), 300); }
+  renderMiao();
+  if(mLives <= 0){ clearProgressState('miao'); checkMiaoGameOver(); }
+}
+function isValidMiao(r, c){
+  for(let i = 0; i < M_SIZE; i++) if(mGrid[r][i] === 1 || mGrid[i][c] === 1) return false;
+  for(let dr = -1; dr <= 1; dr++) for(let dc = -1; dc <= 1; dc++){
+    if(dr === 0 && dc === 0) continue;
+    const nr = r + dr, nc = c + dc;
+    if(nr >= 0 && nr < M_SIZE && nc >= 0 && nc < M_SIZE && mGrid[nr][nc] === 1) return false;
+  }
+  const z = ZONES[r][c];
+  for(let i = 0; i < M_SIZE; i++) for(let j = 0; j < M_SIZE; j++) if(ZONES[i][j] === z && mGrid[i][j] === 1) return false;
+  return true;
+}
+function undoMiao(){ if(!mHistory.length) return; const l = mHistory.pop(); if(mGrid[l.r][l.c] === 1) mPlaced--; mGrid[l.r][l.c] = l.old; renderMiao(); }
+function hintMiao(){
+  if(!useHint()) return;
+  const sol = miaoSolve(mGrid);
+  let target = null;
+  if(sol){
+    for(let r = 0; r < M_SIZE; r++){
+      if(mGrid[r][sol[r]] !== 1){ target = [r, sol[r]]; break; }
+    }
+  }
+  if(!target){
+    for(let r = 0; r < M_SIZE; r++) for(let c = 0; c < M_SIZE; c++){
+      if(mGrid[r][c] !== 1 && isValidMiao(r, c)){ target = [r, c]; break; }
+    }
+  }
+  if(target){
+    const el = document.getElementById('miao-grid').children[target[0] * M_SIZE + target[1]];
+    if(el){ el.style.boxShadow = 'inset 0 0 0 4px #fff'; setTimeout(() => el.style.boxShadow = '', 1200); }
+  }
+}
+function checkMiaoGameOver(){
+  if(mLives <= 0){
+    const canLife = lives > 0;
+    if(canLife){
+      openModal('Игра окончена!', 'Закончились жизни.', '😢', 'ЗАНОВО', () => { closeModal(); initMiao(); }, canLife);
+      document.getElementById('modal-life-btn').innerText = '+1 ЖИЗНЬ (' + lives + ')';
+    } else showGameOver(mPlaced * 100, currentDiff);
+  }
+}
+function checkMiaoWin(){
+  if(mLives <= 0){ checkMiaoGameOver(); return; }
+  if(mPlaced === M_SIZE){
+    const maxLvl = DIFF_MAX[currentDiff], nextLevel = Math.min(maxLvl, mLevels[currentDiff] + 1);
+    mLevels[currentDiff] = nextLevel; store.set('mLevels', mLevels);
+    clearProgressState('miao'); rewardLevel();
+    showGreat(() => { openModal('Уровень пройден!', 'Уровень ' + nextLevel + '/' + maxLvl + '\n+1 🪙  •  Всего: ' + coins + ' 🪙', '🎉', 'OK', () => { closeModal(); initMiao(); }); });
+  }
+}
+function rewardLevel(){ addCoins(1); }
+
+
+/* ===== СОВПАДЕНИЕ ЧИСЕЛ ===== */
+const S_COLS = 9;
+let sGrid = [], sSelected = null, sScore = 0, sMoves = 0, sAddCount = 0;
+let sLevels = store.get('sLevels', {1:1, 2:1, 3:1});
+function initSum10(){
+  const level = sLevels[currentDiff];
+  const rows = Math.min(12, (currentDiff === 1 ? 4 : currentDiff === 2 ? 5 : 6) + Math.floor(level / (currentDiff === 3 ? 5 : 10)));
+  sGrid = Array.from({length:rows}, () => Array.from({length:S_COLS}, () => Math.floor(Math.random() * 9) + 1));
+  sSelected = null; sScore = 0; sMoves = 0; sAddCount = 0;
+  document.getElementById('sum-level').innerText = 'Уровень ' + level + '/' + DIFF_MAX[currentDiff];
+  document.getElementById('sum-diff').innerText = DIFF_LABEL[currentDiff];
+  document.getElementById('sum-score').innerText = sScore;
+  document.getElementById('sum-moves').innerText = sMoves;
+  document.getElementById('sum-add-btn').innerText = 'ДОБАВИТЬ (+3) · 1 🪙';
+  document.getElementById('sum-add-btn').classList.remove('disabled');
+  renderSum10();
+}
+function restartSum10(){ clearProgressState('sum10'); initSum10(); }
+function renderSum10(){
+  const gridEl = document.getElementById('sum10-grid');
+  gridEl.innerHTML = '';
+  sGrid.forEach((row, r) => row.forEach((val, c) => {
+    const cell = document.createElement('div');
+    cell.className = 's10-cell ' + (val === 0 ? 'empty' : '');
+    if(sSelected && sSelected.r === r && sSelected.c === c) cell.classList.add('selected');
+    cell.innerText = val === 0 ? '' : val;
+    if(val !== 0) cell.onclick = () => clickSum10(r, c);
+    gridEl.appendChild(cell);
+  }));
+}
+function canConnect(r1, c1, r2, c2){
+  if(r1 === r2){ const minC = Math.min(c1, c2), maxC = Math.max(c1, c2); let ok = true; for(let i = minC + 1; i < maxC; i++) if(sGrid[r1][i] !== 0) ok = false; if(ok) return true; }
+  if(c1 === c2){ const minR = Math.min(r1, r2), maxR = Math.max(r1, r2); let ok = true; for(let i = minR + 1; i < maxR; i++) if(sGrid[i][c1] !== 0) ok = false; if(ok) return true; }
+  { const minC = Math.min(c1, c2), maxC = Math.max(c1, c2); let okRow = true; for(let i = minC + 1; i < maxC; i++) if(sGrid[r1][i] !== 0) okRow = false; const minR = Math.min(r1, r2), maxR = Math.max(r1, r2); let okCol = true; for(let i = minR + 1; i < maxR; i++) if(sGrid[i][c2] !== 0) okCol = false; if(okRow && okCol) return true; }
+  { const minR = Math.min(r1, r2), maxR = Math.max(r1, r2); let okCol = true; for(let i = minR + 1; i < maxR; i++) if(sGrid[i][c1] !== 0) okCol = false; const minC = Math.min(c1, c2), maxC = Math.max(c1, c2); let okRow = true; for(let i = minC + 1; i < maxC; i++) if(sGrid[r2][i] !== 0) okRow = false; if(okCol && okRow) return true; }
+  return false;
+}
+function clickSum10(r, c){
+  if(!sSelected){ sSelected = {r, c}; renderSum10(); return; }
+  const p = sSelected;
+  if(p.r === r && p.c === c){ sSelected = null; renderSum10(); return; }
+  const v1 = sGrid[p.r][p.c], v2 = sGrid[r][c];
+  if((v1 === v2 || v1 + v2 === 10) && canConnect(p.r, p.c, r, c)){
+    sGrid[p.r][p.c] = 0; sGrid[r][c] = 0; sScore += 10; sMoves++;
+    document.getElementById('sum-score').innerText = sScore;
+    document.getElementById('sum-moves').innerText = sMoves;
+    sSelected = null; compactSum10(); renderSum10(); checkSumWin(); return;
+  }
+  sSelected = null; renderSum10();
+}
+function addRowsSum10(){
+  if(sAddCount >= 2) return;
+  if(coins < 1){ openModal('Недостаточно монет!', 'Добавление строк стоит 1 🪙.', '😕', 'OK', closeModal); return; }
+  coins -= 1; store.set('coins', coins); updateCoinsUI();
+  for(let i = 0; i < 3; i++) sGrid.push(Array.from({length:S_COLS}, () => Math.floor(Math.random() * 9) + 1));
+  sAddCount++;
+  const btn = document.getElementById('sum-add-btn');
+  btn.innerText = 'ДОБАВИТЬ (+3) · 1 🪙';
+  if(sAddCount >= 2){ btn.classList.add('disabled'); btn.innerText = 'ЛИМИТ ДОСТИГНУТ'; }
+  renderSum10();
+}
+function compactSum10(){
+  const kept = sGrid.filter(row => row.some(v => v !== 0));
+  if(kept.length !== sGrid.length){ sGrid = kept; sSelected = null; }
+}
+function hintSum10(){
+  if(!useHint()) return;
+  for(let r = 0; r < sGrid.length; r++) for(let c = 0; c < S_COLS; c++){
+    if(sGrid[r][c] === 0) continue;
+    for(let r2 = 0; r2 < sGrid.length; r2++) for(let c2 = 0; c2 < S_COLS; c2++){
+      if(r2 === r && c2 === c) continue;
+      if(sGrid[r2][c2] === 0) continue;
+      const v1 = sGrid[r][c], v2 = sGrid[r2][c2];
+      if((v1 === v2 || v1 + v2 === 10) && canConnect(r, c, r2, c2)){
+        const cells = document.getElementById('sum10-grid').children;
+        const e1 = cells[r * S_COLS + c], e2 = cells[r2 * S_COLS + c2];
+        e1.classList.add('hint'); e2.classList.add('hint');
+        setTimeout(() => { e1.classList.remove('hint'); e2.classList.remove('hint'); }, 1200);
+        return;
+      }
+    }
+  }
+}
+function checkSumWin(){
+  if(sGrid.every(row => row.every(v => v === 0))){
+    const maxLvl = DIFF_MAX[currentDiff], nextLevel = Math.min(maxLvl, sLevels[currentDiff] + 1);
+    sLevels[currentDiff] = nextLevel; store.set('sLevels', sLevels);
+    clearProgressState('sum10'); rewardLevel();
+    showGreat(() => { openModal('Поле очищено!', 'Уровень ' + nextLevel + '/' + maxLvl + '\n+1 🪙  •  Всего: ' + coins + ' 🪙', '🎉', 'OK', () => { closeModal(); initSum10(); }); });
+  }
+}
+
+/* ===== СУДОКУ ===== */
+let suGrid = [], suFixed = [], suSelected = null, suMistakes = 0;
+let suLevels = store.get('suLevels', {1:1, 2:1, 3:1});
+
+function suShuffle(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function suBits(x){ let n = 0; while(x){ x &= x - 1; n++; } return n; }
+function suCountSolutions(grid, limit){
+  let count = 0, nodes = 0, exceeded = false;
+  const rows = new Array(9).fill(0), cols = new Array(9).fill(0), boxes = new Array(9).fill(0);
+  for(let r = 0; r < 9; r++) for(let c = 0; c < 9; c++){ const v = grid[r][c]; if(v){ const bit = 1 << v; rows[r] |= bit; cols[c] |= bit; boxes[((r / 3) | 0) * 3 + ((c / 3) | 0)] |= bit; } }
+  function rec(){
+    if(count >= limit) return;
+    if(nodes > 20000){ exceeded = true; return; }
+    nodes++;
+    let br = -1, bc = -1, bm = 0, bn = 10;
+    for(let r = 0; r < 9; r++) for(let c = 0; c < 9; c++){
+      if(grid[r][c]) continue;
+      const mask = (~(rows[r] | cols[c] | boxes[((r / 3) | 0) * 3 + ((c / 3) | 0)])) & 0x3FE;
+      if(mask === 0) return;
+      const n = suBits(mask);
+      if(n < bn){ br = r; bc = c; bm = mask; bn = n; }
+    }
+    if(br < 0){ count++; return; }
+    const b = ((br / 3) | 0) * 3 + ((bc / 3) | 0);
+    for(let v = 2; v < 1024; v <<= 1){
+      if(!(bm & v)) continue;
+      grid[br][bc] = v >> 1; rows[br] |= v; cols[bc] |= v; boxes[b] |= v;
+      rec();
+      grid[br][bc] = 0; rows[br] ^= v; cols[bc] ^= v; boxes[b] ^= v;
+      if(count >= limit) return;
+    }
+  }
+  rec();
+  return {count: count, exceeded: exceeded};
+}
+function suGenerateFull(){
+  const grid = Array.from({length:9}, () => Array(9).fill(0));
+  const rows = new Array(9).fill(0), cols = new Array(9).fill(0), boxes = new Array(9).fill(0);
+  function fill(pos){
+    if(pos === 81) return true;
+    const r = (pos / 9) | 0, c = pos % 9, b = ((r / 3) | 0) * 3 + ((c / 3) | 0);
+    const taken = rows[r] | cols[c] | boxes[b];
+    const cand = [];
+    for(let v = 1; v <= 9; v++) if(!(taken & (1 << v))) cand.push(v);
+    suShuffle(cand);
+    for(const v of cand){
+      const bit = 1 << v;
+      grid[r][c] = v; rows[r] |= bit; cols[c] |= bit; boxes[b] |= bit;
+      if(fill(pos + 1)) return true;
+      grid[r][c] = 0; rows[r] ^= bit; cols[c] ^= bit; boxes[b] ^= bit;
+    }
+    return false;
+  }
+  fill(0);
+  return grid;
+}
+function suMakePuzzle(full, emptyTarget){
+  const grid = JSON.parse(JSON.stringify(full));
+  const order = [];
+  for(let r = 0; r < 9; r++) for(let c = 0; c < 9; c++) order.push([r, c]);
+  suShuffle(order);
+  let removed = 0;
+  for(const [r, c] of order){
+    if(removed >= emptyTarget) break;
+    const backup = grid[r][c];
+    grid[r][c] = 0;
+    const res = suCountSolutions(grid, 2);
+    if(res.count === 1 && !res.exceeded) removed++;
+    else grid[r][c] = backup;
+  }
+  return grid;
+}
+function initSudoku(){
+  const level = suLevels[currentDiff];
+  const full = suGenerateFull();
+  const empty = Math.min(70, (currentDiff === 1 ? 35 : currentDiff === 2 ? 45 : 55) + Math.floor(level / (currentDiff === 3 ? 5 : 10)));
+  suGrid = suMakePuzzle(full, empty);
+  suFixed = Array.from({length:9}, () => Array(9).fill(false));
+  for(let r = 0; r < 9; r++) for(let c = 0; c < 9; c++) if(suGrid[r][c] !== 0) suFixed[r][c] = true;
+  suSelected = null; suMistakes = 0;
+  document.getElementById('su-level').innerText = 'Уровень ' + level + '/' + DIFF_MAX[currentDiff];
+  document.getElementById('su-diff').innerText = DIFF_LABEL[currentDiff];
+  document.getElementById('su-mistakes').innerText = suMistakes;
+  renderSudoku(); renderSudokuControls();
+}
+function restartSudoku(){ clearProgressState('sudoku'); initSudoku(); }
+function renderSudoku(){
+  const gridEl = document.getElementById('sudoku-grid');
+  gridEl.innerHTML = '';
+  for(let r = 0; r < 9; r++) for(let c = 0; c < 9; c++){
+    const cell = document.createElement('div');
+    cell.className = 'su-cell'; cell.dataset.r = r; cell.dataset.c = c;
+    if(c === 2 || c === 5) cell.classList.add('su-br');
+    if(r === 2 || r === 5) cell.classList.add('su-bb');
+    if(suFixed[r][c]) cell.classList.add('fixed');
+    if(suSelected && suSelected.r === r && suSelected.c === c) cell.classList.add('selected');
+    if(suGrid[r][c] !== 0) cell.innerText = suGrid[r][c];
+    cell.onclick = () => { if(!suFixed[r][c]){ suSelected = {r, c}; renderSudoku(); } };
+    gridEl.appendChild(cell);
+  }
+}
+function renderSudokuControls(){
+  const controlsEl = document.getElementById('sudoku-controls');
+  controlsEl.innerHTML = '';
+  for(let i = 1; i <= 9; i++){
+    const btn = document.createElement('button');
+    btn.className = 'num-btn'; btn.innerText = i; btn.onclick = () => inputSudoku(i);
+    controlsEl.appendChild(btn);
+  }
+  const erase = document.createElement('button');
+  erase.className = 'num-btn erase'; erase.innerText = '✕'; erase.onclick = () => inputSudoku(0);
+  controlsEl.appendChild(erase);
+}
+function inputSudoku(v){
+  if(!suSelected) return;
+  const { r, c } = suSelected;
+  if(suFixed[r][c]) return;
+  if(v === 0){ suGrid[r][c] = 0; renderSudoku(); return; }
+  suGrid[r][c] = v;
+  if(!isValidSudoku(r, c, v)){
+    suGrid[r][c] = 0; suMistakes++;
+    document.getElementById('su-mistakes').innerText = suMistakes;
+    const cell = document.querySelector(`.su-cell[data-r="${r}"][data-c="${c}"]`);
+    if(cell){ cell.classList.add('error'); setTimeout(() => cell.classList.remove('error'), 500); }
+    if(suMistakes >= 3){
+      clearProgressState('sudoku');
+      const canLife = lives > 0;
+      if(canLife){
+        openModal('Слишком много ошибок!', 'Попробуйте заново.', '😵', 'ЗАНОВО', () => { closeModal(); initSudoku(); }, canLife);
+        document.getElementById('modal-life-btn').innerText = '+1 ЖИЗНЬ (' + lives + ')';
+      } else showGameOver(suMistakes * 100, currentDiff);
+    }
+    renderSudoku(); return;
+  }
+  renderSudoku(); checkSudokuWin();
+}
+function isValidSudoku(r, c, v){
+  for(let i = 0; i < 9; i++) if(suGrid[r][i] === v && i !== c) return false;
+  for(let i = 0; i < 9; i++) if(suGrid[i][c] === v && i !== r) return false;
+  const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+  for(let i = br; i < br + 3; i++) for(let j = bc; j < bc + 3; j++) if(suGrid[i][j] === v && !(i === r && j === c)) return false;
+  return true;
+}
+function checkSudokuWin(){
+  for(let r = 0; r < 9; r++) for(let c = 0; c < 9; c++) if(suGrid[r][c] === 0) return;
+  let solved = true;
+  for(let i = 0; i < 9; i++){
+    const row = new Set(), col = new Set();
+    for(let j = 0; j < 9; j++){ row.add(suGrid[i][j]); col.add(suGrid[j][i]); }
+    if(row.size !== 9 || col.size !== 9) solved = false;
+  }
+  if(solved){
+    const maxLvl = DIFF_MAX[currentDiff], nextLevel = Math.min(maxLvl, suLevels[currentDiff] + 1);
+    suLevels[currentDiff] = nextLevel; store.set('suLevels', suLevels);
+    clearProgressState('sudoku'); rewardLevel();
+    showGreat(() => { openModal('Судоку решено!', 'Уровень ' + nextLevel + '/' + maxLvl + '\n+1 🪙  •  Всего: ' + coins + ' 🪙', '🎉', 'OK', () => { closeModal(); initSudoku(); }); });
+  }
+}
+
+/* ===== БЛОК БАСТ: ДВИЖОК ===== */
+const BB_COLORS = 8;
+const BB_SHAPE_DEFS = [
+  [[1]],
+  [[1,1]],[[1],[1]],
+  [[1,1,1]],[[1],[1],[1]],
+  [[1,1,1,1]],[[1],[1],[1],[1]],
+  [[1,1,1,1,1]],[[1],[1],[1],[1],[1]],
+  [[1,1],[1,1]],
+  [[1,1,1],[1,1,1],[1,1,1]],
+  [[1,0],[1,1]],[[0,1],[1,1]],[[1,1],[1,0]],[[1,1],[0,1]],
+  [[1,0,0],[1,0,0],[1,1,1]],[[0,0,1],[0,0,1],[1,1,1]],
+  [[1,1,1],[1,0,0],[1,0,0]],[[1,1,1],[0,0,1],[0,0,1]],
+  [[1,1,1],[0,1,0]],[[0,1,0],[1,1,1]],[[1,0],[1,1],[1,0]],[[0,1],[1,1],[0,1]],
+  [[1,0],[1,0],[1,1]],[[0,1],[0,1],[1,1]],[[1,1],[1,0],[1,0]],[[1,1],[0,1],[0,1]]
+];
+const BB_PIECES = BB_SHAPE_DEFS.map(m => {
+  const cells = [];
+  for(let r=0;r<m.length;r++) for(let c=0;c<m[r].length;c++) if(m[r][c]) cells.push([r,c]);
+  return {cells, h:m.length, w:m[0].length};
+});
+let bbBoard = [], bbScore = 0, bbUndoN = 1, bbShuffleN = 1, bbUndoSnap = null, bbSlots = [], bbDrag = null, bbBusy = false, bbGameOverFlag = false, bbCombo = 0;
+
+function bbEmpty(){ return Array.from({length:bbSize}, () => Array(bbSize).fill(-1)); }
+function bbCanPlace(piece, r, c){
+  for(const p of piece.cells){
+    const rr = r + p[0], cc = c + p[1];
+    if(rr < 0 || cc < 0 || rr >= bbSize || cc >= bbSize) return false;
+    if(bbBoard[rr][cc] >= 0) return false;
+  }
+  return true;
+}
+function bbFits(piece){
+  for(let r=0;r<bbSize;r++) for(let c=0;c<bbSize;c++) if(bbCanPlace(piece,r,c)) return true;
+  return false;
+}
+function bbAnyMove(){ return bbSlots.some(s => !s.used && bbFits(s.piece)); }
+function bbGenSlots(){
+  let pool = BB_PIECES;
+  if(currentDiff === 1) pool = BB_PIECES.filter(x => x.cells.length <= 4);
+  else if(currentDiff === 3) pool = BB_PIECES.filter(x => x.cells.length >= 4);
+  const out = [];
+  for(let i=0;i<3;i++) out.push({piece: pool[Math.floor(Math.random()*pool.length)], color: Math.floor(Math.random()*BB_COLORS), used:false});
+  return out;
+}
+function bbFullLines(){
+  const rows = [], cols = [];
+  for(let r=0;r<bbSize;r++){ let f = true; for(let c=0;c<bbSize;c++) if(bbBoard[r][c] < 0){ f = false; break; } if(f) rows.push(r); }
+  for(let c=0;c<bbSize;c++){ let f = true; for(let r=0;r<bbSize;r++) if(bbBoard[r][c] < 0){ f = false; break; } if(f) cols.push(c); }
+  return {rows, cols};
+}
+function bbSnapshot(){
+  return {board: bbBoard.map(r => r.slice()),
+          slots: bbSlots.map(x => ({piece:{cells:x.piece.cells.map(c => c.slice()), h:x.piece.h, w:x.piece.w}, color:x.color, used:x.used})),
+          score: bbScore, combo: bbCombo};
+}
+function bbBuildBoard(){
+  const b = document.getElementById('bb-board');
+  if(b.children.length) return;
+  for(let r=0;r<bbSize;r++) for(let c=0;c<bbSize;c++){
+    const cell = document.createElement('div');
+    cell.className = 'bb-cell'; cell.dataset.r = r; cell.dataset.c = c;
+    b.appendChild(cell);
+  }
+}
+function bbRenderBoard(){
+  bbBuildBoard();
+  document.querySelectorAll('#bb-board .bb-cell').forEach(cell => {
+    const v = bbBoard[+cell.dataset.r][+cell.dataset.c];
+    cell.className = 'bb-cell' + (v >= 0 ? ' filled bc' + v : '');
+  });
+}
+function bbPieceHTML(piece, color, px){
+  let html = '<div class="bb-pv" style="grid-template-columns:repeat(' + piece.w + ',' + px + 'px)">';
+  const set = {};
+  piece.cells.forEach(x => set[x[0] + '_' + x[1]] = 1);
+  for(let r=0;r<piece.h;r++) for(let c=0;c<piece.w;c++)
+    html += set[r + '_' + c] ? '<div class="bc' + color + '" style="width:' + px + 'px;height:' + px + 'px"></div>'
+                             : '<div style="width:' + px + 'px;height:' + px + 'px"></div>';
+  return html + '</div>';
+}
+function bbRenderTray(){
+  const tray = document.getElementById('bb-tray');
+  tray.innerHTML = '';
+  bbSlots.forEach((sl, i) => {
+    const d = document.createElement('div');
+    d.className = 'bb-slot' + (sl.used ? ' used' : '');
+    d.dataset.idx = i;
+    if(!sl.used) d.innerHTML = bbPieceHTML(sl.piece, sl.color, 22);
+    tray.appendChild(d);
+  });
+}
+function bbUpdateBtns(){
+  document.getElementById('bb-undoN').innerText = bbUndoN;
+  document.getElementById('bb-shuffleN').innerText = bbShuffleN;
+  document.querySelector('.bb-undo').disabled = bbUndoN <= 0;
+  document.querySelector('.bb-shuf').disabled = bbShuffleN <= 0;
+}
+function bbUpdateScore(){
+  const el = document.getElementById('bb-score');
+  if(el){ el.innerText = bbScore; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+}
+function bbFloatText(txt){
+  const board = document.getElementById('bb-board');
+  if(!board) return;
+  const box = board.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'bb-float-score';
+  el.innerText = txt;
+  el.style.left = Math.max(10, box.width / 2 - 40) + 'px';
+  el.style.top = Math.max(10, box.height * 0.28) + 'px';
+  board.appendChild(el);
+  setTimeout(() => el.remove(), 950);
+}
+function bbShowCombo(){
+  const el = document.getElementById('bb-combo');
+  if(!el || bbCombo < 2) return;
+  el.innerText = 'КОМБО x' + bbCombo + ' 🔥';
+  el.style.display = 'block';
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
+function bbHideCombo(){
+  const el = document.getElementById('bb-combo');
+  if(el) el.style.display = 'none';
+}
+function bbAfterPlace(){
+  if(bbSlots.length && bbSlots.every(s => s.used)){
+    bbSlots = bbGenSlots();
+    let tries = 0;
+    while(!bbAnyMove() && tries < 25){ bbSlots = bbGenSlots(); tries++; }
+    bbRenderTray();
+  }
+  bbUpdateBtns();
+  if(!bbAnyMove()) bbGameOver();
+}
+function bbDoPlace(idx, r, c){
+  const s = bbSlots[idx];
+  if(!s || s.used) return;
+  bbUndoSnap = bbSnapshot();
+  const piece = s.piece, color = s.color;
+  piece.cells.forEach(p => { bbBoard[r + p[0]][c + p[1]] = color; });
+  s.used = true;
+  const lines = bbFullLines();
+  const n = lines.rows.length + lines.cols.length;
+  if(n > 0) bbCombo++; else bbCombo = 0;
+  const clearBonus = n > 0 ? Math.round(5 * n * (n + 1)) * Math.max(1, bbCombo) : 0;
+  const gain = piece.cells.length + clearBonus;
+  bbScore += gain; bbUpdateScore();
+  bbFloatText('+' + gain);
+  if(n > 0) bbShowCombo(); else bbHideCombo();
+  if(n > 0){
+    bbBusy = true;
+    bbRenderBoard();
+    const marks = [];
+    lines.rows.forEach(rr => { for(let c2=0;c2<bbSize;c2++) marks.push([rr,c2]); });
+    lines.cols.forEach(cc => { for(let r2=0;r2<bbSize;r2++) marks.push([r2,cc]); });
+    marks.forEach(x => {
+      const cell = document.querySelector('#bb-board .bb-cell[data-r="' + x[0] + '"][data-c="' + x[1] + '"]');
+      if(cell) cell.classList.add('clearing');
+    });
+    setTimeout(() => {
+      marks.forEach(x => { bbBoard[x[0]][x[1]] = -1; });
+      bbBusy = false;
+      bbRenderBoard(); bbRenderTray(); bbAfterPlace();
+    }, 300);
+  } else {
+    bbRenderBoard(); bbRenderTray(); bbAfterPlace();
+  }
+}
+function bbGameOver(){
+  if(bbGameOverFlag) return;
+  bbGameOverFlag = true;
+  bbBusy = true;
+  bbHideCombo();
+  clearProgressState('block');
+  setTimeout(() => showGameOver(bbScore, currentDiff), 250);
+}
+function bbUndo(){
+  if(bbUndoN <= 0 || !bbUndoSnap || bbBusy) return;
+  bbBoard = bbUndoSnap.board; bbSlots = bbUndoSnap.slots; bbScore = bbUndoSnap.score;
+  bbCombo = bbUndoSnap.combo || 0;
+  bbUndoSnap = null; bbUndoN--;
+  bbRenderBoard(); bbRenderTray(); bbUpdateBtns(); bbUpdateScore();
+  if(bbCombo >= 2) bbShowCombo(); else bbHideCombo();
+}
+function bbShuffleGen(used){
+  const ns = bbGenSlots();
+  ns.forEach((s,i) => { if(used && used[i]) s.used = true; });
+  return ns;
+}
+function bbShuffle(){
+  if(bbShuffleN <= 0 || bbBusy || bbGameOverFlag) return;
+  const used = bbSlots.map(s => s.used);
+  bbSlots = bbShuffleGen(used);
+  let tries = 0;
+  while(!bbAnyMove() && tries < 25){ bbSlots = bbShuffleGen(used); tries++; }
+  bbShuffleN--;
+  bbRenderTray(); bbUpdateBtns();
+}
+function bbHint(){
+  if(bbBusy || bbGameOverFlag) return;
+  for(let i=0;i<bbSlots.length;i++){
+    const s = bbSlots[i];
+    if(s.used) continue;
+    for(let r=0;r<bbSize;r++) for(let c=0;c<bbSize;c++){
+      if(bbCanPlace(s.piece, r, c)){
+        if(!useHint()) return;
+        document.querySelectorAll('#bb-board .bb-cell.hintpulse').forEach(x => x.classList.remove('hintpulse'));
+        s.piece.cells.forEach(p => {
+          const cell = document.querySelector('#bb-board .bb-cell[data-r="' + (r+p[0]) + '"][data-c="' + (c+p[1]) + '"]');
+          if(cell) cell.classList.add('hintpulse');
+        });
+        setTimeout(() => document.querySelectorAll('#bb-board .bb-cell.hintpulse').forEach(x => x.classList.remove('hintpulse')), 1500);
+        return;
+      }
+    }
+  }
+}
+function restartBlock(){
+  openModal('Начать заново?', 'Текущий счёт будет потерян.', '🔄', 'ЗАНОВО', () => { closeModal(); clearProgressState('block'); initBlock(); });
+}
+function initBlock(){
+  bbSize = 8;
+  bbBoard = bbEmpty();
+  bbSlots = bbGenSlots();
+  let tries = 0;
+  while(!bbAnyMove() && tries < 25){ bbSlots = bbGenSlots(); tries++; }
+  const charges = currentDiff === 1 ? 3 : (currentDiff === 2 ? 2 : 1);
+  bbScore = 0; bbCombo = 0; bbUndoN = charges; bbShuffleN = charges; bbUndoSnap = null; bbBusy = false; bbGameOverFlag = false; bbDrag = null;
+  document.getElementById('bb-diff').innerText = DIFF_LABEL[currentDiff];
+  bbHideCombo();
+  document.getElementById('gameover-modal').classList.remove('show');
+  const f = document.getElementById('bb-float'); f.innerHTML = ''; f.style.display = 'none';
+  bbBuildBoard(); bbRenderBoard(); bbRenderTray(); bbUpdateBtns(); bbUpdateScore();
+}
+/* ---- перетаскивание ---- */
+function bbCellPx(){
+  const el = document.querySelector('#bb-board .bb-cell');
+  return el ? el.getBoundingClientRect().width : 40;
+}
+function bbClearGhost(){
+  document.querySelectorAll('#bb-board .bb-cell.ghost').forEach(c => c.classList.remove('ghost','g0','g1','g2','g3','g4','g5','g6','g7'));
+}
+function bbOnDown(e){
+  if(bbBusy || bbGameOverFlag) return;
+  const slot = e.target.closest('.bb-slot');
+  if(!slot || slot.classList.contains('used')) return;
+  e.preventDefault();
+  const idx = +slot.dataset.idx;
+  const s = bbSlots[idx];
+  const piece = s.piece;
+  const cs = bbCellPx();
+  const prevRect = slot.querySelector('.bb-pv').getBoundingClientRect();
+  let offX = (e.clientX - prevRect.left) / prevRect.width * piece.w * cs;
+  let offY = (e.clientY - prevRect.top) / prevRect.height * piece.h * cs;
+  offX = Math.max(cs*0.4, Math.min(offX, piece.w*cs - cs*0.4));
+  offY = Math.max(cs*0.4, Math.min(offY, piece.h*cs - cs*0.4));
+  const f = document.getElementById('bb-float');
+  f.innerHTML = bbPieceHTML(piece, s.color, cs - 3);
+  f.style.display = 'block';
+  bbDrag = {idx, piece, color:s.color, offX, offY, cs, el:f, valid:false, r:-1, c:-1};
+  slot.classList.add('used');
+  bbOnMove(e);
+  document.addEventListener('pointermove', bbOnMove);
+  document.addEventListener('pointerup', bbOnUp);
+  document.addEventListener('pointercancel', bbOnUp);
+}
+function bbOnMove(e){
+  if(!bbDrag) return;
+  e.preventDefault();
+  const x = e.clientX - bbDrag.offX, y = e.clientY - bbDrag.offY;
+  bbDrag.el.style.left = x + 'px';
+  bbDrag.el.style.top = y + 'px';
+  const br = document.getElementById('bb-board').getBoundingClientRect();
+  const col = Math.round((x - br.left - 6) / (bbDrag.cs + 3));
+  const row = Math.round((y - br.top - 6) / (bbDrag.cs + 3));
+  bbClearGhost();
+  bbDrag.valid = false;
+  if(bbCanPlace(bbDrag.piece, row, col)){
+    bbDrag.valid = true; bbDrag.r = row; bbDrag.c = col;
+    bbDrag.piece.cells.forEach(p => {
+      const cell = document.querySelector('#bb-board .bb-cell[data-r="' + (row+p[0]) + '"][data-c="' + (col+p[1]) + '"]');
+      if(cell) cell.classList.add('ghost', 'g' + bbDrag.color);
+    });
+  }
+}
+function bbOnUp(e){
+  if(!bbDrag) return;
+  document.removeEventListener('pointermove', bbOnMove);
+  document.removeEventListener('pointerup', bbOnUp);
+  document.removeEventListener('pointercancel', bbOnUp);
+  const ok = bbDrag.valid, idx = bbDrag.idx, r = bbDrag.r, c = bbDrag.c;
+  bbDrag.el.style.display = 'none';
+  bbClearGhost();
+  bbDrag = null;
+  if(ok) bbDoPlace(idx, r, c);
+  else bbRenderTray();
+}
+document.getElementById('bb-tray').addEventListener('pointerdown', bbOnDown);
+</script>
+</body>
+</html>
